@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Free s MAX</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Main 3D WebGL Canvas (Lobby + Gameplay) -->
+  <canvas id="game-canvas"></canvas>
+  <div id="cam-zone"></div>
+  <div id="damage-flash"></div>
+  <div id="damage-layer"></div>
+
+  <!-- Sniper Scope Overlay (AWM) -->
+  <div id="sniper-scope">
+    <div class="scope-ring">
+      <div class="scope-h"></div>
+      <div class="scope-v"></div>
+      <div class="scope-center"></div>
+    </div>
+  </div>
+
+  <!-- ================= INTRO SPLASH SCREEN (S FIRE LOGO) ================= -->
+  <div id="splash-screen">
+    <div class="splash-inner">
+      <div class="s-logo-wrap">
+        <svg class="s-fire-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fireGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#dc2626" />
+              <stop offset="48%" stop-color="#f97316" />
+              <stop offset="100%" stop-color="#facc15" />
+            </linearGradient>
+            <linearGradient id="innerFlame" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#ea580c" />
+              <stop offset="100%" stop-color="#fef08a" />
+            </linearGradient>
+            <filter id="fireGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Outer Flame Emblem -->
+          <path d="M90 10 C118 38, 152 58, 148 106 C145 142, 120 168, 90 170 C58 168, 32 142, 32 104 C32 68, 60 44, 72 28 C70 48, 82 56, 86 42 C92 28, 88 18, 90 10 Z"
+                fill="url(#fireGrad)" filter="url(#fireGlow)" />
+          <!-- Inner Highlight Flame -->
+          <path d="M90 36 C112 58, 130 78, 128 110 C126 138, 108 154, 90 156 C70 154, 52 136, 52 108 C52 80, 74 58, 90 36 Z"
+                fill="url(#innerFlame)" opacity="0.55" />
+          <!-- Sharp Stylized S Emblem -->
+          <path d="M118 62 L76 62 C64 62, 58 68, 58 78 C58 88, 66 94, 78 96 L106 100 C122 103, 128 112, 128 124 C128 139, 116 148, 98 148 L56 148 L64 130 L98 130 C106 130, 110 127, 110 121 C110 116, 105 113, 96 111 L70 107 C54 104, 46 95, 46 80 C46 62, 58 48, 78 48 L124 48 Z"
+                fill="#ffffff" stroke="#7c2d12" stroke-width="3" />
+        </svg>
+      </div>
+      <div class="splash-brand">S STUDIO</div>
+      <div class="splash-title">Free <span>s</span> MAX</div>
+      <div class="splash-bar-track">
+        <div id="splash-bar-fill"></div>
+      </div>
+      <div id="splash-status">INITIALIZING HD BERMUDA ENGINE...</div>
+    </div>
+  </div>
+
+  <!-- ================= LOBBY SCREEN (WHITE GLASSMORPHISM) ================= -->
+  <div id="lobby-screen">
+    <!-- Top-Left Brand Badge -->
+    <div class="lobby-brand glass-white">
+      <div class="brand-fire-dot">S</div>
+      <div>
+        <div class="brand-name">Free <span>s</span> MAX</div>
+        <div class="brand-sub">BATTLE ROYALE • BERMUDA HD</div>
+      </div>
+    </div>
+
+    <!-- Top-Right Player Details + Settings -->
+    <div class="lobby-top-right">
+      <div class="profile-card glass-white">
+        <div class="avatar-badge">S</div>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <span id="player-name-text">PRO_PLAYER</span>
+            <span class="lv-tag">LV. 52</span>
+          </div>
+          <div class="currency-row">
+            <span class="curr-pill gold">● 28,450</span>
+            <span class="curr-pill diamond">◆ 1,680</span>
+          </div>
+        </div>
+      </div>
+      <button id="lobby-settings-btn" class="icon-btn glass-white" title="Settings">⚙</button>
+    </div>
+
+    <!-- Bottom-Left START Button -->
+    <div class="lobby-bottom-left">
+      <div class="mode-tag glass-white">CLASSIC • BERMUDA • 20 BOTS</div>
+      <button id="btn-start-match" class="start-btn-glass">
+        <span class="start-main">START</span>
+        <span class="start-sub">TAP TO DEPLOY</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right Quick Info -->
+    <div class="lobby-tip glass-white">
+      <div><strong>MAX ENGINE READY</strong></div>
+      <small>Landscape মোডে খেললে সেরা কন্ট্রোল পাবেন</small>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud">
+    <!-- Top-Left: Minimap + Alive/Kills -->
+    <div id="hud-top-left">
+      <div id="minimap-wrap" class="glass-dark">
+        <canvas id="minimap" width="126" height="126"></canvas>
+        <div class="map-north">N</div>
+      </div>
+      <div class="match-stats">
+        <div class="stat-chip glass-dark">ALIVE <strong id="ui-alive">21</strong></div>
+        <div class="stat-chip glass-dark">KILLS <strong id="ui-kills">0</strong></div>
+        <div class="stat-chip glass-dark zone-chip">ZONE <strong id="ui-zone">180m</strong></div>
+      </div>
+    </div>
+
+    <!-- Top-Center Notifications -->
+    <div id="kill-feed">ELIMINATED</div>
+    <div id="zone-alert">SAFE ZONE-এর ভেতরে যান!</div>
+    <div id="airdrop-alert">AIRDROP DROPPING NEARBY!</div>
+
+    <!-- Top-Right: Weapon Slots + Settings + White-Glass FPS -->
+    <div id="hud-top-right">
+      <div class="top-right-tools">
+        <div id="fps-box" class="glass-white">FPS <span id="ui-fps">60</span></div>
+        <button id="hud-settings-btn" class="hud-mini-btn glass-white">⚙</button>
+      </div>
+      <div id="weapon-bar">
+        <div class="wpn-slot active" data-slot="0">
+          <span class="wpn-num">1</span>
+          <div class="wpn-name" id="slot-name-0">AK47</div>
+          <div class="wpn-ammo" id="slot-ammo-0">30/90</div>
+        </div>
+        <div class="wpn-slot" data-slot="1">
+          <span class="wpn-num">2</span>
+          <div class="wpn-name" id="slot-name-1">MP40</div>
+          <div class="wpn-ammo" id="slot-ammo-1">24/72</div>
+        </div>
+        <div class="wpn-slot" data-slot="2">
+          <span class="wpn-num">3</span>
+          <div class="wpn-name" id="slot-name-2">D.EAGLE</div>
+          <div class="wpn-ammo" id="slot-ammo-2">7/28</div>
+        </div>
+        <div class="wpn-slot" data-slot="3">
+          <span class="wpn-num">4</span>
+          <div class="wpn-name" id="slot-name-3">PAN</div>
+          <div class="wpn-ammo" id="slot-ammo-3">MELEE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Crosshair -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bot"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <!-- Contextual Prompt Buttons (Plane / Parachute / Drive / Loot) -->
+    <div id="context-bar">
+      <button id="btn-eject" class="ctx-btn accent-orange" style="display:none;">JUMP FROM PLANE</button>
+      <button id="btn-chute" class="ctx-btn accent-blue" style="display:none;">OPEN PARACHUTE</button>
+      <button id="btn-drive" class="ctx-btn accent-green" style="display:none;">DRIVE JEEP</button>
+      <button id="btn-loot" class="ctx-btn accent-gold" style="display:none;">LOOT ITEM</button>
+    </div>
+
+    <!-- Bottom-Left: Joystick + Medkit + Gloo + Grenade + Backpack -->
+    <div id="joy-zone">
+      <div id="joy-base" class="glass-hud"><div id="joy-knob"></div></div>
+    </div>
+    <div id="left-utility-bar">
+      <button id="btn-med" class="util-btn glass-hud">
+        <span class="u-ico">+</span>
+        <span class="u-lbl">MED <b id="ui-med">2</b></span>
+      </button>
+      <button id="btn-gloo" class="util-btn glass-hud">
+        <span class="u-ico">▮</span>
+        <span class="u-lbl">GLOO <b id="ui-gloo">3</b></span>
+      </button>
+      <button id="btn-nade" class="util-btn glass-hud">
+        <span class="u-ico">◉</span>
+        <span class="u-lbl">NADE <b id="ui-nade">2</b></span>
+      </button>
+      <button id="btn-sprint" class="util-btn glass-hud">
+        <span class="u-ico">⚡</span>
+        <span class="u-lbl">SPRINT</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Center: HP, EP, Vest, Helmet -->
+    <div id="bottom-status" class="glass-dark">
+      <div class="armor-row">
+        <span class="armor-badge">HELM <b id="ui-helm">LV.1</b></span>
+        <span class="armor-badge">VEST <b id="ui-vest">LV.1</b></span>
+        <span class="armor-badge" id="ui-bag">BAG 65%</span>
+      </div>
+      <div class="bar-wrap ep-wrap">
+        <div id="ep-fill"></div>
+        <span class="bar-text">EP <b id="ui-ep">50 / 200</b></span>
+      </div>
+      <div class="bar-wrap hp-wrap">
+        <div id="hp-fill"></div>
+        <span class="bar-text">HP <b id="ui-hp">200 / 200</b></span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Fire, Scope, Jump, Crouch, Prone, Reload, Active Skill -->
+    <div id="controls-right">
+      <button id="btn-fire" class="act-btn">FIRE</button>
+      <button id="btn-scope" class="act-btn glass-hud">SCOPE</button>
+      <button id="btn-jump" class="act-btn glass-hud">JUMP</button>
+      <button id="btn-crouch" class="act-btn glass-hud">CROUCH</button>
+      <button id="btn-prone" class="act-btn glass-hud">PRONE</button>
+      <button id="btn-reload" class="act-btn glass-hud">RLD</button>
+      <button id="btn-skill" class="act-btn skill-btn">
+        <span>AURA</span>
+        <small id="ui-skill-cd">READY</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL (WHITE GLASSMORPHISM) ================= -->
+  <div id="settings-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card glass-white-solid">
+      <div class="modal-head">
+        <h2>SETTINGS</h2>
+        <button id="close-settings-btn" class="close-x">✕</button>
+      </div>
+
+      <div class="setting-block">
+        <label>GRAPHICS QUALITY</label>
+        <div class="seg-group">
+          <button class="seg-btn" data-gfx="smooth">SMOOTH</button>
+          <button class="seg-btn" data-gfx="standard">STANDARD</button>
+          <button class="seg-btn active" data-gfx="max">MAX HD</button>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="row-between">
+          <label>CAMERA SENSITIVITY</label>
+          <strong id="sens-val">1.0x</strong>
+        </div>
+        <input type="range" id="sens-slider" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="setting-block row-between">
+        <label>AIM ASSIST (AUTO-LOCK)</label>
+        <button id="aim-assist-btn" class="toggle-pill on">ON</button>
+      </div>
+
+      <div class="setting-block">
+        <label>PLAYER NAME</label>
+        <input type="text" id="player-name-input" value="PRO_PLAYER" maxlength="14" />
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-back-lobby" class="btn-secondary" style="display:none;">EXIT TO LOBBY</button>
+        <button id="btn-save-settings" class="btn-primary">APPLY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= END MATCH SCREEN ================= -->
+  <div id="end-screen" class="modal-backdrop" style="display:none;">
+    <div class="modal-card glass-white-solid end-card">
+      <div class="end-badge" id="end-rank">#1</div>
+      <h1 id="end-title">BOOYAH!</h1>
+      <p id="end-desc">আপনি ম্যাচ জিতেছেন!</p>
+      <div class="end-stats-grid">
+        <div class="end-stat"><span>KILLS</span><strong id="end-kills">0</strong></div>
+        <div class="end-stat"><span>DAMAGE</span><strong id="end-dmg">0</strong></div>
+        <div class="end-stat"><span>SURVIVED</span><strong id="end-time">0s</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-end-lobby" class="btn-secondary">LOBBY</button>
+        <button id="btn-end-again" class="btn-primary">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 + GLTFLoader (Future .glb Model Upgrade Ready) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
