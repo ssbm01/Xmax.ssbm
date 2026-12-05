@@ -1,0 +1,9 @@
+{
+  "name": "Free s MAX - India Edition",
+  "short_name": "Free s MAX",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090d16",
+  "theme_color": "#090d16"
+}
