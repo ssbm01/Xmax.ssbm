@@ -5,7 +5,7 @@
      3D MODELS (.GLB) & FUTURE TEXTURE PACK HOOKS
      ========================================================================= */
   const CUSTOM_GLB_CONFIG = {
-    playerModelUrl: './player.glb',
+    playerModelUrl: './bot.glb',
     botModelUrl: './bot.glb',
     playerFaceRotation: Math.PI, // Sketchfab +Z মডেলকে সামনে (-Z) ঘোরানোর জন্য
     botFaceRotation: Math.PI
