@@ -1271,3 +1271,21 @@ body.hud-edit-mode .hud-customizable.hud-selected {
 .end-stat { background: #f1f5f9; border-radius: 10px; padding: 8px 4px; }
 .end-stat span { display: block; font-size: 9px; font-weight: 800; color: #64748b; }
 .end-stat strong { font-size: 15px; font-weight: 900; color: #0f172a; }
+
+
+/* Smooth Scroll Fix for Shop, Backpack & Settings */
+.modal-card,
+.modal-card *,
+.set-body,
+.set-body * {
+  touch-action: pan-y !important;
+}
+.modal-card,
+.set-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+input[type="range"] {
+  touch-action: pan-x !important;
+}
+
