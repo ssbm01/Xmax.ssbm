@@ -942,6 +942,39 @@
     const w = WEAPONS[weaponId] || WEAPONS.AK47;
     const g = new THREE.Group();
     if (weaponId === 'FIST') return g;
+       if (weaponId === 'AK47' && glbCache.ak47) {
+      const inner = glbCache.ak47.clone(true);
+      inner.updateMatrixWorld(true);
+      const b1 = new THREE.Box3().setFromObject(inner);
+      const s1 = new THREE.Vector3();
+      b1.getSize(s1);
+      if (s1.x > s1.z) {
+        inner.rotation.y = Math.PI / 2;
+        inner.updateMatrixWorld(true);
+      }
+      const b2 = new THREE.Box3().setFromObject(inner);
+      const s2 = new THREE.Vector3();
+      const c2 = new THREE.Vector3();
+      b2.getSize(s2);
+      b2.getCenter(c2);
+      const maxDim = Math.max(s2.x, s2.y, s2.z) || 1;
+      const sc = 0.92 / maxDim;
+
+      const wrap = new THREE.Group();
+      inner.position.set(-c2.x, -c2.y, -c2.z);
+      wrap.add(inner);
+      wrap.scale.setScalar(sc);
+      wrap.position.set(0, 0.02, -0.28);
+      g.add(wrap);
+
+      const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      flash.position.set(0, 0.05, -0.78);
+      flash.visible = false;
+      g.add(flash);
+      g.userData.flash = flash;
+      return g;
+    }
+ 
     const mainM = new THREE.MeshStandardMaterial({ color: w.color, roughness: 0.32, metalness: 0.78 });
     const accM = new THREE.MeshStandardMaterial({ color: w.accent, roughness: 0.45, metalness: 0.35 });
     const len = weaponId === 'AWM' ? 1.16 : (weaponId === 'DEAGLE' ? 0.38 : (weaponId === 'MP40' ? 0.64 : 0.88));
@@ -1236,7 +1269,7 @@
   const playerVisual = createHuman(true, 0x18181b, -1);
 
   // Preload player.glb & bot.glb automatically!
-  function preloadGlbModels() {
+    function preloadGlbModels() {
     if (typeof THREE.GLTFLoader === 'undefined') return;
     const loader = new THREE.GLTFLoader();
 
@@ -1253,8 +1286,30 @@
         bots.forEach(b => attachGlbToChar(b.visual, gltf, CUSTOM_GLB_CONFIG.botFaceRotation));
       }, undefined, () => {});
     }
+
+    // Load Real 3D AK47 Model
+    loader.load('./ak47.glb', gltf => {
+      gltf.scene.traverse(obj => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      glbCache.ak47 = gltf.scene;
+      if (playerVisual.equippedWeaponId === 'AK47') {
+        equipVisualWeapon(playerVisual, 'AK47', playerVisual.stowedWeaponId);
+        updateGlbHandWeapon(playerVisual);
+      }
+      bots.forEach(b => {
+        if (b.visual.equippedWeaponId === 'AK47') {
+          equipVisualWeapon(b.visual, 'AK47', b.visual.stowedWeaponId);
+          updateGlbHandWeapon(b.visual);
+        }
+      });
+    }, undefined, () => {});
   }
   preloadGlbModels();
+
 
   /* =========================================================================
      DOM REFERENCES & FAST SHORT FEED ALERTS
