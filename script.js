@@ -760,7 +760,9 @@
   // Finds Right Hand, Leg & Arm bones inside any Sketchfab / Mixamo / Blender GLB
   function detectRigBones(root) {
     const bones = {
-      handR: null, legL: null, legR: null, shinL: null, shinR: null, armL: null, armR: null,
+      handR: null, head: null, spine: null,
+      legL: null, legR: null, shinL: null, shinR: null, armL: null, armR: null,
+      headBase: null, spineBase: null,
       legLBase: null, legRBase: null, shinLBase: null, shinRBase: null, armLBase: null, armRBase: null
     };
     root.traverse(obj => {
@@ -770,6 +772,10 @@
 
       if (!bones.handR && !isFinger && /(righthand|hand[._\s-]*r\b|r[._\s-]*hand|wrist[._\s-]*r|rightwrist)/.test(n)) {
         bones.handR = obj;
+      } else if (!bones.head && !/end|top/.test(n) && /(head|neck)/.test(n)) {
+        bones.head = obj;
+      } else if (!bones.spine && /(spine2|spine1|spine|chest|upperchest)/.test(n)) {
+        bones.spine = obj;
       } else if (!bones.legL && /(leftupleg|thigh[._\s-]*l\b|l[._\s-]*thigh|upperleg[._\s-]*l|leg[._\s-]*upper[._\s-]*l)/.test(n)) {
         bones.legL = obj;
       } else if (!bones.legR && /(rightupleg|thigh[._\s-]*r\b|r[._\s-]*thigh|upperleg[._\s-]*r|leg[._\s-]*upper[._\s-]*r)/.test(n)) {
@@ -785,12 +791,37 @@
       }
     });
 
-    ['legL', 'legR', 'shinL', 'shinR', 'armL', 'armR'].forEach(k => {
+    ['head', 'spine', 'legL', 'legR', 'shinL', 'shinR', 'armL', 'armR'].forEach(k => {
       if (bones[k]) bones[k + 'Base'] = bones[k].rotation.clone();
     });
     return bones;
   }
 
+      // Free Fire style: Show up to 2 unequipped guns vertically on player's back
+  function updateBackWeapons(charObj, backWeaponIds) {
+    if (!charObj.backMount) {
+      charObj.backMount = new THREE.Group();
+      charObj.root.add(charObj.backMount);
+    }
+    while (charObj.backMount.children.length > 0) {
+      charObj.backMount.remove(charObj.backMount.children[0]);
+    }
+    const list = (backWeaponIds || []).filter(id => id && id !== 'FIST').slice(0, 2);
+    list.forEach((wId, idx) => {
+      const m = createWeapon3D(wId);
+      m.scale.setScalar(0.85);
+      if (idx === 0) {
+        m.position.set(-0.14, 1.38, 0.17);
+      } else {
+        m.position.set(0.14, 1.38, 0.17);
+      }
+      // Completely vertical: stock up, barrel pointing straight down
+      m.rotation.set(-Math.PI / 2, 0, 0);
+      charObj.backMount.add(m);
+    });
+  }
+
+  
   function updateGlbHandWeapon(charObj) {
     if (!charObj.glbState || !charObj.curWpnMesh) return;
     const gs = charObj.glbState;
@@ -875,6 +906,7 @@
   function setCharacterAnim(charObj, state, dt) {
     if (!charObj.glbState) return;
     const gs = charObj.glbState;
+    const b = gs.bones;
 
     if (gs.mixer) {
       if (state !== gs.currentAnim) {
@@ -890,16 +922,13 @@
       gs.mixer.update(dt * (state === 'move' ? 1.2 : 1.0));
     }
 
-    // Procedural Running Animation when .GLB has no built-in Run clip!
-    if (!gs.hasRealMoveClip) {
-      const b = gs.bones;
-      if (state === 'move') {
+    if (state === 'move') {
+      if (!gs.hasRealMoveClip) {
         charObj.glbBob = (charObj.glbBob || 0) + dt * 11.5;
         const sw = Math.sin(charObj.glbBob);
         const absSw = Math.abs(sw);
 
         if (b && b.legL && b.legR) {
-          // Swing actual 3D character legs & arms!
           const lBase = gs.mixer ? b.legL.rotation.x : b.legLBase.x;
           const rBase = gs.mixer ? b.legR.rotation.x : b.legRBase.x;
           b.legL.rotation.x = lBase + sw * 0.65;
@@ -915,27 +944,49 @@
           gs.holder.rotation.x += (-0.09 - gs.holder.rotation.x) * Math.min(1, dt * 10);
           gs.holder.rotation.z *= 0.85;
         } else {
-          // Lively stride lean & bounce fallback for unrigged static .GLB models
           gs.holder.position.y = absSw * 0.095;
           gs.holder.rotation.x += (-0.13 - gs.holder.rotation.x) * Math.min(1, dt * 10);
           gs.holder.rotation.z = sw * 0.065;
         }
-      } else {
-        gs.holder.position.y *= 0.82;
-        gs.holder.rotation.x *= 0.82;
-        gs.holder.rotation.z *= 0.82;
-        if (!gs.mixer && b) {
-          ['legL', 'legR', 'shinL', 'shinR', 'armL', 'armR'].forEach(k => {
-            if (b[k] && b[k + 'Base']) {
-              b[k].rotation.x += (b[k + 'Base'].x - b[k].rotation.x) * Math.min(1, dt * 10);
-            }
-          });
+      }
+    } else {
+      // Free Fire style natural Idle: breathing, arm sway, weight shift & occasional look-around
+      charObj.idleTime = (charObj.idleTime || Math.random() * 10) + dt;
+      const t = charObj.idleTime;
+      const breath = Math.sin(t * 2.2);
+      const sway = Math.sin(t * 1.15);
+      const lookWave = Math.max(0, Math.sin(t * 0.45)) * Math.sin(t * 1.3);
+
+      gs.holder.position.y = breath * 0.018;
+      gs.holder.rotation.x *= 0.85;
+      gs.holder.rotation.z = sway * 0.022;
+
+      if (b) {
+        if (b.spine) {
+          b.spine.rotation.x = (gs.mixer ? b.spine.rotation.x : b.spineBase.x) + breath * 0.045;
+          b.spine.rotation.y = (gs.mixer ? b.spine.rotation.y : b.spineBase.y) + sway * 0.05;
+        }
+        if (b.head) {
+          b.head.rotation.y = (gs.mixer ? b.head.rotation.y : b.headBase.y) + lookWave * 0.28;
+          b.head.rotation.x = (gs.mixer ? b.head.rotation.x : b.headBase.x) + breath * 0.03;
+        }
+        if (b.armL) {
+          b.armL.rotation.x = (gs.mixer ? b.armL.rotation.x : b.armLBase.x) + Math.sin(t * 1.6) * 0.12;
+          b.armL.rotation.z = (gs.mixer ? b.armL.rotation.z : b.armLBase.z) + breath * 0.05;
+        }
+        if (b.armR) {
+          b.armR.rotation.x = (gs.mixer ? b.armR.rotation.x : b.armRBase.x) - Math.sin(t * 1.6) * 0.08;
+        }
+        if (b.legL && b.legR) {
+          b.legL.rotation.x = (gs.mixer ? b.legL.rotation.x : b.legLBase.x) + Math.max(0, sway) * 0.06;
+          b.legR.rotation.x = (gs.mixer ? b.legR.rotation.x : b.legRBase.x) + Math.max(0, -sway) * 0.06;
         }
       }
     }
 
     updateGlbHandWeapon(charObj);
   }
+
 
   function attachGlbToChar(charObj, gltfData, faceRotY) {
     if (!gltfData || charObj.glbState) return;
@@ -1179,6 +1230,13 @@
         charObj.backWpnMesh = createWeapon3D(stowedGunId);
         charObj.backWeaponMount.add(charObj.backWpnMesh);
       }
+    }
+        if (charObj === playerVisual && typeof player !== 'undefined' && player && player.slots) {
+      const backGuns = player.slots
+        .map((s, idx) => (s && idx !== player.activeSlot ? s.id : null))
+        .filter(Boolean)
+        .slice(0, 2);
+      updateBackWeapons(playerVisual, backGuns);
     }
   }
 
