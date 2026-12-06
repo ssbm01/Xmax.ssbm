@@ -758,12 +758,14 @@
   }
 
   // Finds Right Hand, Leg & Arm bones inside any Sketchfab / Mixamo / Blender GLB
-  function detectRigBones(root) {
+   function detectRigBones(root) {
     const bones = {
       handR: null, head: null, spine: null,
-      legL: null, legR: null, shinL: null, shinR: null, armL: null, armR: null,
+      legL: null, legR: null, shinL: null, shinR: null,
+      armL: null, armR: null, foreArmL: null, foreArmR: null,
       headBase: null, spineBase: null,
-      legLBase: null, legRBase: null, shinLBase: null, shinRBase: null, armLBase: null, armRBase: null
+      legLBase: null, legRBase: null, shinLBase: null, shinRBase: null,
+      armLBase: null, armRBase: null, foreArmLBase: null, foreArmRBase: null
     };
     root.traverse(obj => {
       if (!obj.isBone && obj.type !== 'Bone') return;
@@ -776,14 +778,18 @@
         bones.head = obj;
       } else if (!bones.spine && /(spine2|spine1|spine|chest|upperchest)/.test(n)) {
         bones.spine = obj;
-      } else if (!bones.legL && /(leftupleg|thigh[._\s-]*l\b|l[._\s-]*thigh|upperleg[._\s-]*l|leg[._\s-]*upper[._\s-]*l)/.test(n)) {
+      } else if (!bones.legL && /(leftupleg|thigh[._\s-]*l\b|l[._\s-]*thigh|upperleg[._\s-]*l)/.test(n)) {
         bones.legL = obj;
-      } else if (!bones.legR && /(rightupleg|thigh[._\s-]*r\b|r[._\s-]*thigh|upperleg[._\s-]*r|leg[._\s-]*upper[._\s-]*r)/.test(n)) {
+      } else if (!bones.legR && /(rightupleg|thigh[._\s-]*r\b|r[._\s-]*thigh|upperleg[._\s-]*r)/.test(n)) {
         bones.legR = obj;
-      } else if (!bones.shinL && !/upleg|upper/.test(n) && /(leftleg\b|shin[._\s-]*l|calf[._\s-]*l|lowerleg[._\s-]*l|knee[._\s-]*l)/.test(n)) {
+      } else if (!bones.shinL && !/upleg|upper/.test(n) && /(leftleg\b|shin[._\s-]*l|calf[._\s-]*l|lowerleg[._\s-]*l)/.test(n)) {
         bones.shinL = obj;
-      } else if (!bones.shinR && !/upleg|upper/.test(n) && /(rightleg\b|shin[._\s-]*r|calf[._\s-]*r|lowerleg[._\s-]*r|knee[._\s-]*r)/.test(n)) {
+      } else if (!bones.shinR && !/upleg|upper/.test(n) && /(rightleg\b|shin[._\s-]*r|calf[._\s-]*r|lowerleg[._\s-]*r)/.test(n)) {
         bones.shinR = obj;
+      } else if (!bones.foreArmL && /(leftforearm|forearm[._\s-]*l|lowerarm[._\s-]*l)/.test(n)) {
+        bones.foreArmL = obj;
+      } else if (!bones.foreArmR && /(rightforearm|forearm[._\s-]*r|lowerarm[._\s-]*r)/.test(n)) {
+        bones.foreArmR = obj;
       } else if (!bones.armL && !/forearm|lower|hand/.test(n) && /(leftarm\b|upperarm[._\s-]*l|arm[._\s-]*l\b)/.test(n)) {
         bones.armL = obj;
       } else if (!bones.armR && !/forearm|lower|hand/.test(n) && /(rightarm\b|upperarm[._\s-]*r|arm[._\s-]*r\b)/.test(n)) {
@@ -791,11 +797,12 @@
       }
     });
 
-    ['head', 'spine', 'legL', 'legR', 'shinL', 'shinR', 'armL', 'armR'].forEach(k => {
+    ['head', 'spine', 'legL', 'legR', 'shinL', 'shinR', 'armL', 'armR', 'foreArmL', 'foreArmR'].forEach(k => {
       if (bones[k]) bones[k + 'Base'] = bones[k].rotation.clone();
     });
     return bones;
   }
+
 
       // Free Fire style: Show up to 2 unequipped guns vertically on player's back
   function updateBackWeapons(charObj, backWeaponIds) {
@@ -908,84 +915,177 @@
     const gs = charObj.glbState;
     const b = gs.bones;
 
-    if (gs.mixer) {
-      if (state !== gs.currentAnim) {
-        if (state === 'move' && gs.moveAction && gs.moveAction !== gs.idleAction) {
-          gs.moveAction.reset().fadeIn(0.18).play();
-          if (gs.idleAction) gs.idleAction.fadeOut(0.18);
-        } else if (state === 'idle' && gs.idleAction && gs.moveAction !== gs.idleAction) {
-          gs.idleAction.reset().fadeIn(0.18).play();
-          if (gs.moveAction) gs.moveAction.fadeOut(0.18);
+    const isPlayer = (charObj === playerVisual && typeof player !== 'undefined' && player);
+
+    // Non-player bots: keep clean movement without broken bone-twist glitches
+    if (!isPlayer) {
+      charObj.botAnimT = (charObj.botAnimT || Math.random() * 10) + dt;
+      const bt = charObj.botAnimT;
+      if (state === 'move') {
+        const sw = Math.sin(bt * 10);
+        gs.holder.position.y = Math.abs(sw) * 0.04;
+        gs.holder.rotation.x = 0.08;
+        gs.holder.rotation.z = sw * 0.04;
+        if (b && b.legL && b.legR && b.legLBase && b.legRBase) {
+          b.legL.rotation.x = b.legLBase.x + sw * 0.45;
+          b.legR.rotation.x = b.legRBase.x - sw * 0.45;
         }
-        gs.currentAnim = state;
+      } else {
+        gs.holder.position.y = Math.sin(bt * 2) * 0.012;
+        gs.holder.rotation.x = 0;
+        gs.holder.rotation.z = 0;
+        if (b && b.legL && b.legR && b.legLBase && b.legRBase) {
+          b.legL.rotation.x += (b.legLBase.x - b.legL.rotation.x) * Math.min(1, dt * 10);
+          b.legR.rotation.x += (b.legRBase.x - b.legR.rotation.x) * Math.min(1, dt * 10);
+        }
       }
-      gs.mixer.update(dt * (state === 'move' ? 1.2 : 1.0));
+      if (charObj.backMount) {
+        charObj.backMount.position.set(0, 0, 0);
+        charObj.backMount.rotation.set(0, 0, 0);
+      }
+      updateGlbHandWeapon(charObj);
+      return;
     }
 
-    if (state === 'move') {
-      if (!gs.hasRealMoveClip) {
-        charObj.glbBob = (charObj.glbBob || 0) + dt * 11.5;
-        const sw = Math.sin(charObj.glbBob);
-        const absSw = Math.abs(sw);
+    const isJumping = (!player.onGround || Math.abs(player.vy || 0) > 0.6);
+    const isSitting = (player.stance === 'crouch' || player.crouching === true);
+    const isProne = (player.stance === 'prone' || player.prone === true || player.lying === true);
+    const hasGun = (charObj.equippedWeaponId && charObj.equippedWeaponId !== 'FIST');
+    const isPunching = !hasGun && (
+      (typeof isFiring !== 'undefined' && isFiring) ||
+      (typeof firePressed !== 'undefined' && firePressed) ||
+      (player.fireCooldown > 0)
+    );
 
-        if (b && b.legL && b.legR) {
-          const lBase = gs.mixer ? b.legL.rotation.x : b.legLBase.x;
-          const rBase = gs.mixer ? b.legR.rotation.x : b.legRBase.x;
-          b.legL.rotation.x = lBase + sw * 0.65;
-          b.legR.rotation.x = rBase - sw * 0.65;
+    charObj.animT = (charObj.animT || Math.random() * 10) + dt;
+    const t = charObj.animT;
+    const smooth = Math.min(1, dt * 12);
 
-          if (b.shinL) b.shinL.rotation.x = (gs.mixer ? b.shinL.rotation.x : b.shinLBase.x) + Math.max(0, -sw) * 0.55;
-          if (b.shinR) b.shinR.rotation.x = (gs.mixer ? b.shinR.rotation.x : b.shinRBase.x) + Math.max(0, sw) * 0.55;
-          if (b.armL) b.armL.rotation.x = (gs.mixer ? b.armL.rotation.x : b.armLBase.x) - sw * 0.45;
-          if (b.armR && charObj.equippedWeaponId === 'FIST') {
-            b.armR.rotation.x = (gs.mixer ? b.armR.rotation.x : b.armRBase.x) + sw * 0.45;
-          }
-          gs.holder.position.y = absSw * 0.055;
-          gs.holder.rotation.x += (-0.09 - gs.holder.rotation.x) * Math.min(1, dt * 10);
-          gs.holder.rotation.z *= 0.85;
-        } else {
-          gs.holder.position.y = absSw * 0.095;
-          gs.holder.rotation.x += (-0.13 - gs.holder.rotation.x) * Math.min(1, dt * 10);
-          gs.holder.rotation.z = sw * 0.065;
-        }
-      }
+    const lerpRot = (bone, base, rx, ry, rz) => {
+      if (!bone || !base) return;
+      bone.rotation.x += ((base.x + rx) - bone.rotation.x) * smooth;
+      bone.rotation.y += ((base.y + ry) - bone.rotation.y) * smooth;
+      bone.rotation.z += ((base.z + rz) - bone.rotation.z) * smooth;
+    };
+
+    let targetY = 0;
+    let bodyLeanX = 0;
+    let bodySwayZ = 0;
+
+    if (isProne) {
+      // PRONE (lying down): keep legs together, no wide split
+      targetY = -0.55;
+      bodyLeanX = 0.25;
+      lerpRot(b.legL, b.legLBase, 0.15, 0, 0);
+      lerpRot(b.legR, b.legRBase, 0.15, 0, 0);
+      lerpRot(b.shinL, b.shinLBase, 0.1, 0, 0);
+      lerpRot(b.shinR, b.shinRBase, 0.1, 0, 0);
+      lerpRot(b.spine, b.spineBase, -0.1, 0, 0);
+      lerpRot(b.head, b.headBase, -0.35, Math.sin(t * 0.8) * 0.15, 0);
+    } else if (isJumping) {
+      targetY = 0.08;
+      bodyLeanX = 0.1;
+      lerpRot(b.legL, b.legLBase, -0.55, 0, 0);
+      lerpRot(b.legR, b.legRBase, -0.3, 0, 0);
+      lerpRot(b.shinL, b.shinLBase, 0.95, 0, 0);
+      lerpRot(b.shinR, b.shinRBase, 0.65, 0, 0);
+      lerpRot(b.spine, b.spineBase, 0.08, 0, 0);
+      lerpRot(b.head, b.headBase, -0.06, 0, 0);
+    } else if (isSitting) {
+      targetY = -0.34;
+      bodyLeanX = 0.15;
+      const cSw = (state === 'move') ? Math.sin(t * 8) * 0.25 : 0;
+      lerpRot(b.legL, b.legLBase, -0.95 + cSw, 0, 0);
+      lerpRot(b.legR, b.legRBase, -0.95 - cSw, 0, 0);
+      lerpRot(b.shinL, b.shinLBase, 1.5, 0, 0);
+      lerpRot(b.shinR, b.shinRBase, 1.5, 0, 0);
+      lerpRot(b.spine, b.spineBase, 0.12, 0, 0);
+      lerpRot(b.head, b.headBase, -0.12, 0, 0);
+    } else if (state === 'move') {
+      charObj.glbBob = (charObj.glbBob || 0) + dt * 11;
+      const sw = Math.sin(charObj.glbBob);
+      targetY = Math.abs(sw) * 0.05;
+      bodyLeanX = 0.1;
+      lerpRot(b.legL, b.legLBase, sw * 0.6, 0, 0);
+      lerpRot(b.legR, b.legRBase, -sw * 0.6, 0, 0);
+      lerpRot(b.shinL, b.shinLBase, Math.max(0, -sw) * 0.8 + 0.08, 0, 0);
+      lerpRot(b.shinR, b.shinRBase, Math.max(0, sw) * 0.8 + 0.08, 0, 0);
+      lerpRot(b.spine, b.spineBase, 0.08, -sw * 0.08, 0);
+      lerpRot(b.head, b.headBase, -0.05, sw * 0.06, 0);
     } else {
-      // Free Fire style natural Idle: breathing, arm sway, weight shift & occasional look-around
-      charObj.idleTime = (charObj.idleTime || Math.random() * 10) + dt;
-      const t = charObj.idleTime;
       const breath = Math.sin(t * 2.2);
       const sway = Math.sin(t * 1.15);
       const lookWave = Math.max(0, Math.sin(t * 0.45)) * Math.sin(t * 1.3);
+      targetY = Math.max(0, breath * 0.012);
+      bodySwayZ = sway * 0.015;
+      lerpRot(b.legL, b.legLBase, 0, 0, 0);
+      lerpRot(b.legR, b.legRBase, 0, 0, 0);
+      lerpRot(b.shinL, b.shinLBase, 0, 0, 0);
+      lerpRot(b.shinR, b.shinRBase, 0, 0, 0);
+      lerpRot(b.spine, b.spineBase, breath * 0.03, sway * 0.04, 0);
+      lerpRot(b.head, b.headBase, breath * 0.02, lookWave * 0.28, 0);
+    }
 
-      gs.holder.position.y = breath * 0.018;
-      gs.holder.rotation.x *= 0.85;
-      gs.holder.rotation.z = sway * 0.022;
+    // Arms: keep close to body in T-pose / idle / run, raise forward for gun or boxing
+    // Arms: in Avaturn rig, negative Z lowers arms down along the body
+    if (isProne) {
+      lerpRot(b.armL, b.armLBase, 0.25, 0, -0.95);
+      lerpRot(b.armR, b.armRBase, 0.25, 0, 0.95);
+      lerpRot(b.foreArmL, b.foreArmLBase, -0.2, 0, 0);
+      lerpRot(b.foreArmR, b.foreArmRBase, -0.2, 0, 0);
+    } else if (hasGun) {
+      const aimBob = (state === 'move') ? Math.sin(t * 11) * 0.04 : Math.sin(t * 2.2) * 0.015;
+      lerpRot(b.armR, b.armRBase, -0.55 + aimBob, 0.2, -0.55);
+      lerpRot(b.foreArmR, b.foreArmRBase, -0.55, 0, 0);
+      lerpRot(b.armL, b.armLBase, -0.5 + aimBob, -0.35, 0.55);
+      lerpRot(b.foreArmL, b.foreArmLBase, -0.65, 0, 0);
+    } else if (isPunching) {
+      const pSw = Math.sin(t * 18);
+      const punchR = Math.max(0, pSw);
+      const punchL = Math.max(0, -pSw);
+      lerpRot(b.armR, b.armRBase, -0.75 - punchR * 0.45, 0.15, -0.55);
+      lerpRot(b.foreArmR, b.foreArmRBase, -1.1 + punchR * 0.9, 0, 0);
+      lerpRot(b.armL, b.armLBase, -0.75 - punchL * 0.45, -0.15, 0.55);
+      lerpRot(b.foreArmL, b.foreArmLBase, -1.1 + punchL * 0.9, 0, 0);
+    } else if (state === 'move' && !isJumping) {
+      const sw = Math.sin(charObj.glbBob || t * 11);
+      lerpRot(b.armL, b.armLBase, -sw * 0.45, 0, -1.05);
+      lerpRot(b.armR, b.armRBase, sw * 0.45, 0, 1.05);
+      lerpRot(b.foreArmL, b.foreArmLBase, -0.8, 0, 0);
+      lerpRot(b.foreArmR, b.foreArmRBase, -0.8, 0, 0);
+    } else {
+      const breath = Math.sin(t * 2.2);
+      lerpRot(b.armL, b.armLBase, Math.sin(t * 1.4) * 0.04, 0, -1.15 - breath * 0.02);
+      lerpRot(b.armR, b.armRBase, -Math.sin(t * 1.4) * 0.04, 0, 1.15 + breath * 0.02);
+      lerpRot(b.foreArmL, b.foreArmLBase, -0.15, 0, 0);
+      lerpRot(b.foreArmR, b.foreArmRBase, -0.15, 0, 0);
+    }
 
-      if (b) {
-        if (b.spine) {
-          b.spine.rotation.x = (gs.mixer ? b.spine.rotation.x : b.spineBase.x) + breath * 0.045;
-          b.spine.rotation.y = (gs.mixer ? b.spine.rotation.y : b.spineBase.y) + sway * 0.05;
-        }
-        if (b.head) {
-          b.head.rotation.y = (gs.mixer ? b.head.rotation.y : b.headBase.y) + lookWave * 0.28;
-          b.head.rotation.x = (gs.mixer ? b.head.rotation.x : b.headBase.x) + breath * 0.03;
-        }
-        if (b.armL) {
-          b.armL.rotation.x = (gs.mixer ? b.armL.rotation.x : b.armLBase.x) + Math.sin(t * 1.6) * 0.12;
-          b.armL.rotation.z = (gs.mixer ? b.armL.rotation.z : b.armLBase.z) + breath * 0.05;
-        }
-        if (b.armR) {
-          b.armR.rotation.x = (gs.mixer ? b.armR.rotation.x : b.armRBase.x) - Math.sin(t * 1.6) * 0.08;
-        }
-        if (b.legL && b.legR) {
-          b.legL.rotation.x = (gs.mixer ? b.legL.rotation.x : b.legLBase.x) + Math.max(0, sway) * 0.06;
-          b.legR.rotation.x = (gs.mixer ? b.legR.rotation.x : b.legRBase.x) + Math.max(0, -sway) * 0.06;
-        }
+
+    gs.holder.position.y += (targetY - gs.holder.position.y) * smooth;
+    if (!isSitting && !isProne && gs.holder.position.y < 0) gs.holder.position.y = 0;
+    gs.holder.rotation.x += (bodyLeanX - gs.holder.rotation.x) * smooth;
+    gs.holder.rotation.z += (bodySwayZ - gs.holder.rotation.z) * smooth;
+
+    // Sync back weapons so they stay on the player's back even when prone/crouching
+    if (charObj.backMount) {
+      if (isProne) {
+        charObj.backMount.position.set(0, -1.25, 0.45);
+        charObj.backMount.rotation.set(Math.PI / 2, 0, 0);
+      } else if (isSitting) {
+        charObj.backMount.position.set(0, -0.34, 0.14);
+        charObj.backMount.rotation.set(0.18, 0, 0);
+      } else {
+        charObj.backMount.position.set(0, 0, 0);
+        charObj.backMount.rotation.set(0, 0, 0);
       }
     }
 
     updateGlbHandWeapon(charObj);
   }
+
+
+
 
 
   function attachGlbToChar(charObj, gltfData, faceRotY) {
