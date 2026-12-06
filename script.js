@@ -231,6 +231,23 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
     }, 1, 1)
   };
+    const hdTexLoader = new THREE.TextureLoader();
+  function loadHdTex(url, rx, ry) {
+    const t = hdTexLoader.load(url);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    return t;
+  }
+  TEX.grass     = loadHdTex('./grass.jpg', 34, 34);
+  TEX.road      = loadHdTex('./road.jpg', 1, 28);
+  TEX.marble    = loadHdTex('./marble.jpg', 3, 2);
+  TEX.houseWall = loadHdTex('./bricks.jpg', 3, 2);
+  TEX.roof      = loadHdTex('./wall.jpg', 4, 3);
+  TEX.woodFloor = loadHdTex('./wood.jpg', 3, 3);
+  
 
   /* =========================================================================
      RENDERER, PMREM ENVIRONMENT LIGHTING (MAKES .GLB MODELS SHINE!)
@@ -348,20 +365,21 @@
     { name: 'Ladakh',            x: 0,    z: 118,  major: false }
   ];
 
-  const HOUSE_SITES = [
+    const HOUSE_SITES = [
     { x: -58, z: -55, w: 12, d: 10, hasVendor: true,  hasTire: true },
     { x: 58,  z: -55, w: 12, d: 10, hasVendor: true,  hasTire: true },
     { x: -58, z: 55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
     { x: 58,  z: 55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
-    { x: 0,   z: -108,w: 14, d: 10, hasVendor: true,  hasTire: false },
-    { x: 108, z: 0,   w: 12, d: 10, hasVendor: true,  hasTire: false },
-    { x: -108,z: 0,   w: 12, d: 10, hasVendor: true,  hasTire: false },
-    { x: 0,   z: 108, w: 14, d: 10, hasVendor: true,  hasTire: false },
+    { x: 22,  z: -108,w: 14, d: 10, hasVendor: true,  hasTire: false },
+    { x: 108, z: 22,  w: 12, d: 10, hasVendor: true,  hasTire: false },
+    { x: -108,z: -22, w: 12, d: 10, hasVendor: true,  hasTire: false },
+    { x: -22, z: 108, w: 14, d: 10, hasVendor: true,  hasTire: false },
     { x: -100,z: -95, w: 12, d: 10, hasVendor: false, hasTire: true },
     { x: 100, z: -95, w: 12, d: 10, hasVendor: false, hasTire: false },
     { x: -98, z: 102, w: 12, d: 10, hasVendor: false, hasTire: true },
     { x: 98,  z: 102, w: 12, d: 10, hasVendor: false, hasTire: false }
   ];
+
 
   function smoothstep(e0, e1, v) {
     const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
@@ -1269,7 +1287,37 @@
   const playerVisual = createHuman(true, 0x18181b, -1);
 
   // Preload player.glb & bot.glb automatically!
-    function preloadGlbModels() {
+        function attachVehicleGlb(v, gltfScene, targetLen, extraRotY = 0) {
+    const inner = gltfScene.clone(true);
+    inner.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    inner.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(inner);
+    const s1 = new THREE.Vector3();
+    b1.getSize(s1);
+    if (s1.x > s1.z) {
+      inner.rotation.y = Math.PI / 2;
+      inner.updateMatrixWorld(true);
+    }
+    const b2 = new THREE.Box3().setFromObject(inner);
+    const s2 = new THREE.Vector3();
+    const c2 = new THREE.Vector3();
+    b2.getSize(s2); b2.getCenter(c2);
+    const sc = targetLen / (s2.z || 1);
+
+    const wrap = new THREE.Group();
+    inner.position.set(-c2.x, -b2.min.y, -c2.z);
+    wrap.add(inner);
+    wrap.scale.setScalar(sc);
+        wrap.rotation.y = extraRotY;
+        
+
+    // Keep contact shadow (child 0), hide fallback box car meshes
+    for (let i = 1; i < v.mesh.children.length; i++) v.mesh.children[i].visible = false;
+    v.wheels.length = 0;
+    v.mesh.add(wrap);
+  }
+
+  function preloadGlbModels() {
     if (typeof THREE.GLTFLoader === 'undefined') return;
     const loader = new THREE.GLTFLoader();
 
@@ -1287,14 +1335,8 @@
       }, undefined, () => {});
     }
 
-    // Load Real 3D AK47 Model
     loader.load('./ak47.glb', gltf => {
-      gltf.scene.traverse(obj => {
-        if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
+      gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       glbCache.ak47 = gltf.scene;
       if (playerVisual.equippedWeaponId === 'AK47') {
         equipVisualWeapon(playerVisual, 'AK47', playerVisual.stowedWeaponId);
@@ -1307,8 +1349,42 @@
         }
       });
     }, undefined, () => {});
+
+    // Sports Car (.glb)
+    loader.load('./car.glb', gltf => {
+      vehicles.forEach(v => { if (v.type === 'sport') attachVehicleGlb(v, gltf.scene, 4.7); });
+    }, undefined, () => {});
+
+    // Jeep (.glb)
+    loader.load('./jeep.glb', gltf => {
+            vehicles.forEach(v => { if (v.type === 'jeep') attachVehicleGlb(v, gltf.scene, 4.5, Math.PI); });
+    }, undefined, () => {});
+
+    // Cargo Plane (.glb) - auto activates when plane.glb is added!
+    loader.load('./plane.glb', gltf => {
+      const inner = gltf.scene;
+      inner.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      inner.updateMatrixWorld(true);
+      const b1 = new THREE.Box3().setFromObject(inner);
+      const s1 = new THREE.Vector3();
+      b1.getSize(s1);
+      const c1 = new THREE.Vector3();
+      b1.getCenter(c1);
+      const sc = 25 / (Math.max(s1.x, s1.z) || 1);
+
+      const wrap = new THREE.Group();
+      inner.position.set(-c1.x, -c1.y, -c1.z);
+      wrap.add(inner);
+      wrap.scale.setScalar(sc);
+            wrap.rotation.y = Math.PI / 2;
+            
+
+      planeMesh.children.forEach(ch => { ch.visible = false; });
+      planeMesh.add(wrap);
+    }, undefined, () => {});
   }
   preloadGlbModels();
+
 
 
   /* =========================================================================
@@ -2921,7 +2997,7 @@
       activeVehicle.mesh.position.set(activeVehicle.x, vy, activeVehicle.z);
       activeVehicle.mesh.rotation.y = activeVehicle.yaw;
       activeVehicle.wheels.forEach(w => { w.rotation.x -= activeVehicle.speed * dt * 1.4; });
-      player.x = activeVehicle.x; player.y = vy; player.z = activeVehicle.z; yaw = activeVehicle.yaw;
+      player.x = activeVehicle.x; player.y = vy; player.z = activeVehicle.z;
       document.getElementById('ui-speed').textContent = Math.round(Math.abs(activeVehicle.speed) * 3.4);
 
       if (Math.abs(activeVehicle.speed) > 8) {
@@ -3021,10 +3097,19 @@
     const targetFov = activeVehicle ? 74 : (isScoped ? curW.zoomFov : 65);
     camera.fov += (targetFov - camera.fov) * 0.24; camera.updateProjectionMatrix();
 
-    if (activeVehicle) {
-      camera.position.set(activeVehicle.x + Math.sin(activeVehicle.yaw) * 8.2, player.y + 3.6, activeVehicle.z + Math.cos(activeVehicle.yaw) * 8.2);
+        if (activeVehicle) {
+      const vPitch = Math.max(-0.55, Math.min(0.45, pitch));
+      const vDist = 8.2;
+      camera.position.set(
+        activeVehicle.x + Math.sin(yaw) * Math.cos(vPitch) * vDist,
+        player.y + 2.2 - Math.sin(vPitch) * vDist,
+        activeVehicle.z + Math.cos(yaw) * Math.cos(vPitch) * vDist
+      );
+      const cg = getTerrainHeight(camera.position.x, camera.position.z) + 0.6;
+      if (camera.position.y < cg) camera.position.y = cg;
       camera.lookAt(activeVehicle.x, player.y + 1.35, activeVehicle.z);
     } else {
+
       const camYaw = yaw + (freeLookActive ? freeLookYaw : 0);
       const camPitch = Math.max(-0.58, Math.min(0.65, pitch + (freeLookActive ? freeLookPitch : 0)));
       const eyeH = getCameraEyeHeight();
