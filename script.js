@@ -8,12 +8,12 @@
      GAME VERSION & ABOUT DETAILS (ভবিষ্যতে নতুন আপডেটে শুধু এখানে Version ও টেক্সট বদলাবেন)
      ========================================================================= */
   const GAME_ABOUT_INFO = {
-    title: 'Free s MAX — India Edition',
+    title: 'XSHOOT — India Edition',
     version: 'v1.0.0',
     build: 'Build 100 • Offline Edition',
     developer: 'SSBM',
     mapInfo: 'India Open Map — Victoria Memorial, Howrah, Delhi, Mumbai, Jaipur, Goa, Red Fort, Chennai & Ladakh',
-    description: 'Free s MAX is a 3D mobile Battle Royale game set on an India-themed open map featuring Victoria Memorial, 20 tactical AI bots, parachute skydiving, vehicles, vending machines, custom HUD editor, and realistic golden-hour lighting.',
+    description: 'Xshoot is a 3D mobile Battle Royale game set on an India-themed open map featuring Victoria Memorial, 20 tactical AI bots, parachute skydiving, vehicles, vending machines, custom HUD editor, and realistic golden-hour lighting.',
     features: [
       'Custom 3D Character (.glb), Gun (.glb) & Gloo Wall Image Skins',
       'Low-End Device Optimization (Smooth / Standard / Ultra HD)',
@@ -75,7 +75,7 @@
     { id: 'gloo3',   name: 'Gloo Skin 3', textureUrl: './gloo3.jpg' }
   ];
 
-  const LOADOUT_STORAGE_KEY = 'freesmax_loadout_v2';
+  const LOADOUT_STORAGE_KEY = 'xshoot_loadout_v2';
   const loadoutState = (() => {
     const def = {
       charId: 'default',
@@ -103,8 +103,8 @@
      PERSISTENT PLAYER PROFILE (NAME, LEVEL, XP, GOLD, DIAMONDS) & SETTINGS
      (App update করলেও localStorage-এ সব ডেটা নিরাপদে সেভ থাকবে!)
      ========================================================================= */
-  const PROFILE_STORAGE_KEY = 'freesmax_profile_v1';
-  const SETTINGS_STORAGE_KEY = 'freesmax_settings_v1';
+  const PROFILE_STORAGE_KEY = 'xshoot_profile_v1';
+  const SETTINGS_STORAGE_KEY = 'xshoot_settings_v1';
 
   const PROFILE_ACHIEVEMENTS = [
     { id: 'first_match', title: 'FIRST DROP',       desc: 'Play 1 match',           check: p => p.matches >= 1,         prog: p => `${Math.min(1, p.matches)}/1` },
@@ -2095,7 +2095,7 @@
   /* =========================================================================
      CUSTOM HUD EDITOR (DRAG, RESIZE, OPACITY, LOCALSTORAGE SAVE & RESET)
      ========================================================================= */
-  const HUD_STORAGE_KEY = 'freesmax_custom_hud_v4';
+  const HUD_STORAGE_KEY = 'xshoot_custom_hud_v4';
   const hudCustomEls = Array.from(document.querySelectorAll('.hud-customizable'));
   const elHudEditorBar = document.getElementById('hud-editor-bar');
   const heSelectedName = document.getElementById('he-selected-name');
