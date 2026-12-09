@@ -116,7 +116,7 @@
         <span class="st-sub">TAP TO PLAY</span>
       </button>
     </div>
-
+    <button id="lobby-vault-btn" class="hud-quick-btn glass-white">VAULT / SKINS</button>
     <div class="lobby-bottom-right">
       <button id="lobby-hud-btn" class="hud-quick-btn glass-white">CUSTOM HUD</button>
     </div>
@@ -458,6 +458,22 @@
       </div>
     </div>
   </div>
+    <!-- ================= VAULT / SKINS MODAL ================= -->
+  <div id="vault-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card glass-white-solid vault-panel">
+      <div class="modal-head">
+        <h2>VAULT &amp; SKINS</h2>
+        <button id="close-vault-btn" class="close-x dark-x">X</button>
+      </div>
+      <div class="vault-tabs">
+        <button class="vault-tab active" data-vtab="char">CHARACTER</button>
+        <button class="vault-tab" data-vtab="guns">GUN SKINS</button>
+        <button class="vault-tab" data-vtab="gloo">GLOO WALL</button>
+      </div>
+      <div id="vault-content" class="vault-grid"></div>
+    </div>
+  </div>
+
 
   <!-- ================= 9. END MATCH SCREEN ================= -->
   <div id="end-screen" class="modal-backdrop" style="display:none;">

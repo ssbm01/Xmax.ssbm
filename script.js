@@ -4,12 +4,230 @@
   /* =========================================================================
      3D MODELS (.GLB) & FUTURE TEXTURE PACK HOOKS
      ========================================================================= */
+  /* =========================================================================
+     GAME VERSION & ABOUT DETAILS (ভবিষ্যতে নতুন আপডেটে শুধু এখানে Version ও টেক্সট বদলাবেন)
+     ========================================================================= */
+  const GAME_ABOUT_INFO = {
+    title: 'Free s MAX — India Edition',
+    version: 'v1.0.0',
+    build: 'Build 100 • Offline Edition',
+    developer: 'SSBM',
+    mapInfo: 'India Open Map — Victoria Memorial, Howrah, Delhi, Mumbai, Jaipur, Goa, Red Fort, Chennai & Ladakh',
+    description: 'Free s MAX is a 3D mobile Battle Royale game set on an India-themed open map featuring Victoria Memorial, 20 tactical AI bots, parachute skydiving, vehicles, vending machines, custom HUD editor, and realistic golden-hour lighting.',
+    features: [
+      'Custom 3D Character (.glb), Gun (.glb) & Gloo Wall Image Skins',
+      'Low-End Device Optimization (Smooth / Standard / Ultra HD)',
+      'Rock-Solid Aim Lock, Drag Headshot & 8x AWM Sniper Scope',
+      'Permanent Progress Save (Level, XP, Stats, Badges & Custom HUD)'
+    ],
+    whatsNew: 'v1.0.0 — Large India map, Vault & Skins system, Profile progress tracker, and realistic lighting.'
+  };
+
   const CUSTOM_GLB_CONFIG = {
     playerModelUrl: './player.glb',
     botModelUrl: './bot.glb',
     playerFaceRotation: Math.PI, // Sketchfab +Z মডেলকে সামনে (-Z) ঘোরানোর জন্য
     botFaceRotation: Math.PI
   };
+
+  /* =========================================================================
+     CHARACTER SKINS (.GLB), GUN 3D SKINS (.GLB) & GLOO WALL IMAGE SKINS
+     (নতুন ফাইল আপলোড করে নিচের লিস্টে শুধু ফাইল নাম বসালেই নতুন স্কিন যোগ হয়ে যাবে!)
+     ========================================================================= */
+  const CHARACTER_SKINS = [
+    { id: 'default', name: 'DEFAULT PLAYER', modelUrl: './player.glb',  faceRot: Math.PI },
+    { id: 'char2',   name: 'CHARACTER 2',    modelUrl: './player2.glb', faceRot: Math.PI },
+    { id: 'char3',   name: 'CHARACTER 3',    modelUrl: './player3.glb', faceRot: Math.PI }
+  ];
+
+  const GUN_SKINS = {
+    AK47: [
+      { id: 'default',    name: 'AK47 Classic', modelUrl: './ak47.glb' },
+      { id: 'ak47_skin2', name: 'AK47 Skin 2',  modelUrl: './ak47_skin2.glb' },
+      { id: 'ak47_skin3', name: 'AK47 Skin 3',  modelUrl: './ak47_skin3.glb' }
+    ],
+    SCAR: [
+      { id: 'default',    name: 'SCAR Classic', modelUrl: null },
+      { id: 'scar_skin2', name: 'SCAR Skin 2',  modelUrl: './scar_skin2.glb' }
+    ],
+    MP40: [
+      { id: 'default',    name: 'MP40 Classic', modelUrl: null },
+      { id: 'mp40_skin2', name: 'MP40 Skin 2',  modelUrl: './mp40_skin2.glb' }
+    ],
+    M1887: [
+      { id: 'default',     name: 'M1887 Classic', modelUrl: null },
+      { id: 'm1887_skin2', name: 'M1887 Skin 2',  modelUrl: './m1887_skin2.glb' }
+    ],
+    AWM: [
+      { id: 'default',   name: 'AWM Classic', modelUrl: null },
+      { id: 'awm_skin2', name: 'AWM Skin 2',  modelUrl: './awm_skin2.glb' }
+    ],
+    DEAGLE: [
+      { id: 'default',      name: 'D.EAGLE Classic', modelUrl: null },
+      { id: 'deagle_skin2', name: 'D.EAGLE Skin 2',  modelUrl: './deagle_skin2.glb' }
+    ]
+  };
+
+  const GLOO_SKINS = [
+    { id: 'default', name: 'Ice Classic', textureUrl: null },
+    { id: 'gloo1',   name: 'Gloo Skin 1', textureUrl: './gloo1.jpg' },
+    { id: 'gloo2',   name: 'Gloo Skin 2', textureUrl: './gloo2.jpg' },
+    { id: 'gloo3',   name: 'Gloo Skin 3', textureUrl: './gloo3.jpg' }
+  ];
+
+  const LOADOUT_STORAGE_KEY = 'freesmax_loadout_v2';
+  const loadoutState = (() => {
+    const def = {
+      charId: 'default',
+      glooId: 'default',
+      gunSkins: { AK47: 'default', SCAR: 'default', MP40: 'default', M1887: 'default', AWM: 'default', DEAGLE: 'default' }
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOADOUT_STORAGE_KEY) || 'null');
+      if (saved) {
+        return {
+          charId: saved.charId || def.charId,
+          glooId: saved.glooId || def.glooId,
+          gunSkins: Object.assign({}, def.gunSkins, saved.gunSkins || {})
+        };
+      }
+    } catch {}
+    return def;
+  })();
+
+  function saveLoadoutState() {
+    try { localStorage.setItem(LOADOUT_STORAGE_KEY, JSON.stringify(loadoutState)); } catch {}
+  }
+
+  /* =========================================================================
+     PERSISTENT PLAYER PROFILE (NAME, LEVEL, XP, GOLD, DIAMONDS) & SETTINGS
+     (App update করলেও localStorage-এ সব ডেটা নিরাপদে সেভ থাকবে!)
+     ========================================================================= */
+  const PROFILE_STORAGE_KEY = 'freesmax_profile_v1';
+  const SETTINGS_STORAGE_KEY = 'freesmax_settings_v1';
+
+  const PROFILE_ACHIEVEMENTS = [
+    { id: 'first_match', title: 'FIRST DROP',       desc: 'Play 1 match',           check: p => p.matches >= 1,         prog: p => `${Math.min(1, p.matches)}/1` },
+    { id: 'first_win',   title: 'FIRST BOOYAH',     desc: 'Win 1 match',            check: p => p.wins >= 1,            prog: p => `${Math.min(1, p.wins)}/1` },
+    { id: 'killer_10',   title: 'SHARP SHOOTER',    desc: 'Get 10 total kills',     check: p => p.totalKills >= 10,     prog: p => `${Math.min(10, p.totalKills)}/10` },
+    { id: 'killer_50',   title: 'BATTLE LEGEND',    desc: 'Get 50 total kills',     check: p => p.totalKills >= 50,     prog: p => `${Math.min(50, p.totalKills)}/50` },
+    { id: 'hs_master',   title: 'HEADSHOT PRO',     desc: 'Land 15 headshots',      check: p => p.totalHeadshots >= 15, prog: p => `${Math.min(15, p.totalHeadshots)}/15` },
+    { id: 'lv5_vet',     title: 'VETERAN LV.5',     desc: 'Reach Level 5',          check: p => p.level >= 5,           prog: p => `LV.${Math.min(5, p.level)}/5` },
+    { id: 'rich_gold',   title: 'GOLDEN WARRIOR',   desc: 'Collect 5,000 Gold',     check: p => p.gold >= 5000,         prog: p => `${Math.min(5000, p.gold)}/5000` }
+  ];
+
+  function getProfileRank(p) {
+    const score = (p.level - 1) * 100 + p.wins * 180 + p.totalKills * 12;
+    if (score >= 2200) return { name: 'GRANDMASTER', bg: '#7f1d1d', fg: '#fef08a' };
+    if (score >= 1400) return { name: 'HEROIC',      bg: '#b91c1c', fg: '#ffffff' };
+    if (score >= 850)  return { name: 'DIAMOND',     bg: '#0369a1', fg: '#e0f2fe' };
+    if (score >= 450)  return { name: 'PLATINUM',    bg: '#0f766e', fg: '#ccfbf1' };
+    if (score >= 200)  return { name: 'GOLD',        bg: '#b45309', fg: '#fef3c7' };
+    if (score >= 70)   return { name: 'SILVER',      bg: '#475569', fg: '#f8fafc' };
+    return { name: 'BRONZE', bg: '#78350f', fg: '#fde68a' };
+  }
+
+  function genPlayerUid() {
+    return String(10000000 + Math.floor(Math.random() * 89999999));
+  }
+
+  const profileState = (() => {
+    const def = {
+      uid: genPlayerUid(),
+      name: 'PRO_PLAYER',
+      bio: 'Ready for Booyah!',
+      level: 1,
+      xp: 0,
+      gold: 1000,
+      diamonds: 100,
+      matches: 0,
+      wins: 0,
+      totalKills: 0,
+      totalHeadshots: 0,
+      totalHits: 0,
+      totalDamage: 0,
+      bestKills: 0,
+      totalSurviveSec: 0
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || 'null');
+      if (saved) {
+        return {
+          uid: (typeof saved.uid === 'string' && saved.uid.trim()) ? saved.uid.trim() : def.uid,
+          name: (typeof saved.name === 'string' && saved.name.trim()) ? saved.name.trim() : def.name,
+          bio: (typeof saved.bio === 'string') ? saved.bio : def.bio,
+          level: Math.max(1, Number(saved.level) || def.level),
+          xp: Math.max(0, Number(saved.xp) || 0),
+          gold: Math.max(0, Number(saved.gold) || 0),
+          diamonds: Math.max(0, Number(saved.diamonds) || 0),
+          matches: Math.max(0, Number(saved.matches) || 0),
+          wins: Math.max(0, Number(saved.wins) || 0),
+          totalKills: Math.max(0, Number(saved.totalKills) || 0),
+          totalHeadshots: Math.max(0, Number(saved.totalHeadshots) || 0),
+          totalHits: Math.max(0, Number(saved.totalHits) || 0),
+          totalDamage: Math.max(0, Number(saved.totalDamage) || 0),
+          bestKills: Math.max(0, Number(saved.bestKills) || 0),
+          totalSurviveSec: Math.max(0, Number(saved.totalSurviveSec) || 0)
+        };
+      }
+    } catch {}
+    return def;
+  })();
+
+  function saveProfileState() {
+    try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profileState)); } catch {}
+  }
+
+  let _lobbyProfileNodes = null;
+  function findLobbyProfileNodes() {
+    if (_lobbyProfileNodes) return _lobbyProfileNodes;
+    const nameEl = document.getElementById('player-name-text');
+    if (!nameEl) return null;
+
+    const setBtnRef = document.getElementById('lobby-settings-btn');
+    let card = nameEl.parentElement;
+    for (let i = 0; i < 4 && card && card.id !== 'lobby-screen'; i++) {
+      if (/LV\.\s*\d+/i.test(card.textContent || '')) break;
+      if (card.parentElement && setBtnRef && card.parentElement.contains(setBtnRef)) break;
+      card = card.parentElement;
+    }
+    if (!card || card.id === 'lobby-screen') return null;
+
+    let levelNode = null;
+    const numNodes = [];
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (nameEl.contains(node)) continue;
+      const txt = (node.nodeValue || '').trim();
+      if (!txt) continue;
+      if (!levelNode && /^LV\.\s*\d+$/i.test(txt)) {
+        levelNode = node;
+      } else if (/^[\d,]+$/.test(txt)) {
+        numNodes.push(node);
+      }
+    }
+    _lobbyProfileNodes = {
+      card,
+      levelNode,
+      goldNode: numNodes[0] || null,
+      diaNode: numNodes[1] || null
+    };
+    return _lobbyProfileNodes;
+  }
+
+  function syncLobbyProfileUI() {
+    const nameEl = document.getElementById('player-name-text');
+    if (nameEl) nameEl.textContent = profileState.name;
+    const nameInp = document.getElementById('player-name-input');
+    if (nameInp && document.activeElement !== nameInp) nameInp.value = profileState.name;
+
+    const nodes = findLobbyProfileNodes();
+    if (!nodes) return;
+    if (nodes.levelNode) nodes.levelNode.nodeValue = `LV.${profileState.level}`;
+    if (nodes.goldNode)  nodes.goldNode.nodeValue  = profileState.gold.toLocaleString('en-IN');
+    if (nodes.diaNode)   nodes.diaNode.nodeValue   = profileState.diamonds.toLocaleString('en-IN');
+  }
 
   // ধাপ ৪-এ ব্যাকগ্রাউন্ড টেক্সচার প্যাক আপলোড করলে এখানে ফাইল পাথ বসবে
   const CUSTOM_TEXTURE_CONFIG = {
@@ -50,12 +268,38 @@
   /* =========================================================================
      SETTINGS, WEAPONS & VENDING SHOP CATALOG
      ========================================================================= */
-  const settings = {
-    graphics: 'max',
-    aimMode: 'default', // 'default' (Rock-Solid Aim Lock + Drag Headshot) | 'full'
-    playerName: 'PRO_PLAYER',
-    sens: { general: 90, reddot: 84, s2x: 85, s4x: 85, sniper: 80, freelook: 85 }
-  };
+  let hasSavedGraphicsPref = false;
+  const settings = (() => {
+    const def = {
+      graphics: 'standard',
+      aimMode: 'default', // 'default' (Rock-Solid Aim Lock + Drag Headshot) | 'full'
+      playerName: profileState.name,
+      sens: { general: 90, reddot: 84, s2x: 85, s4x: 85, sniper: 80, freelook: 85 }
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || 'null');
+      if (saved) {
+        if (saved.graphics) hasSavedGraphicsPref = true;
+        return {
+          graphics: saved.graphics || def.graphics,
+          aimMode: saved.aimMode === 'full' ? 'full' : 'default',
+          playerName: profileState.name,
+          sens: Object.assign({}, def.sens, saved.sens || {})
+        };
+      }
+    } catch {}
+    return def;
+  })();
+
+  function saveSettingsState() {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+        graphics: settings.graphics,
+        aimMode: settings.aimMode,
+        sens: settings.sens
+      }));
+    } catch {}
+  }
 
   const WEAPONS = {
     FIST:   { id: 'FIST',   name: 'FIST',    tag: 'MELEE',   slotType: 'melee',  damage: 45,  headMult: 1.8, rate: 0.38, mag: 0,  range: 3.2, spread: 0,     zoomFov: 62, sniper: false, color: 0xfdba74, accent: 0x1e293b, pellets: 1 },
@@ -253,30 +497,36 @@
      RENDERER, PMREM ENVIRONMENT LIGHTING (MAKES .GLB MODELS SHINE!)
      ========================================================================= */
   const canvas = document.getElementById('game-canvas');
+  const isLowEndDevice = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  if (!hasSavedGraphicsPref) {
+    settings.graphics = isLowEndDevice ? 'smooth' : 'standard';
+  }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.15 : 1.45));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isLowEndDevice;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x60a5fa);
-  scene.fog = new THREE.FogExp2(0x93c5fd, 0.0021);
+  scene.background = new THREE.Color(0x9bb7d4);
+  scene.fog = new THREE.FogExp2(0xb7cbe0, 0.00185);
 
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 580);
 
   const skyTex = makeTex(256, (ctx, s) => {
     const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0.0, '#1e3a8a');
-    g.addColorStop(0.42, '#2563eb');
-    g.addColorStop(0.75, '#7dd3fc');
-    g.addColorStop(1.0, '#e0f2fe');
+    g.addColorStop(0.0, '#1f365c');
+    g.addColorStop(0.38, '#4674a6');
+    g.addColorStop(0.72, '#99bad8');
+    g.addColorStop(0.92, '#dbe4ec');
+    g.addColorStop(1.0, '#ede3d2');
     ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
   });
 
-  // Procedural Sky PMREM Environment so Sketchfab PBR .GLB models & Metallic Guns NEVER look dark/black!
+  // Procedural Sky PMREM Environment so Sketchfab PBR .GLB models & Metallic Guns look crisp & natural
   try {
     const pmremGen = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
@@ -284,65 +534,72 @@
       new THREE.SphereGeometry(20, 16, 12),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })
     ));
-    envScene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 1.2));
+    envScene.add(new THREE.HemisphereLight(0xfff5e4, 0x4b5548, 1.05));
     scene.environment = pmremGen.fromScene(envScene).texture;
     pmremGen.dispose();
   } catch {}
 
   scene.add(new THREE.Mesh(
-    new THREE.SphereGeometry(460, 24, 16),
+    new THREE.SphereGeometry(480, 24, 16),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
   ));
 
   const cloudsGroup = new THREE.Group();
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, fog: false });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf3f5f8, transparent: true, opacity: 0.72, fog: false });
   for (let i = 0; i < 16; i++) {
     const cg = new THREE.Group();
     const ang = (i / 16) * Math.PI * 2;
-    const rad = 140 + (i % 3) * 65;
-    cg.position.set(Math.cos(ang) * rad, 134 + (i % 4) * 12, Math.sin(ang) * rad);
+    const rad = 155 + (i % 3) * 70;
+    cg.position.set(Math.cos(ang) * rad, 138 + (i % 4) * 14, Math.sin(ang) * rad);
     for (let j = 0; j < 3; j++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(9 + (j === 1 ? 4 : 0), 8, 6), cloudMat);
       p.position.set((j - 1) * 11, j === 1 ? 2 : 0, (j % 2) * 3);
-      p.scale.set(1.55, 0.52, 1.05);
+      p.scale.set(1.75, 0.44, 1.15);
       cg.add(p);
     }
     cloudsGroup.add(cg);
   }
   scene.add(cloudsGroup);
 
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x475569, 0.82));
-  const sunLight = new THREE.DirectionalLight(0xfff5dc, 1.28);
-  sunLight.position.set(85, 145, 90);
+  // Natural Golden-Hour Daylight (removes flat/cartoon look)
+  scene.add(new THREE.HemisphereLight(0xdce8f5, 0x3b4436, 0.68));
+  const sunLight = new THREE.DirectionalLight(0xffe9c7, 1.42);
+  sunLight.position.set(110, 118, 85);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
-  sunLight.shadow.camera.near = 25; sunLight.shadow.camera.far = 380;
-  sunLight.shadow.camera.left = -135; sunLight.shadow.camera.right = 135;
-  sunLight.shadow.camera.top = 135; sunLight.shadow.camera.bottom = -135;
-  sunLight.shadow.bias = -0.0006;
+  sunLight.shadow.mapSize.set(512, 512);
+  sunLight.shadow.camera.near = 25; sunLight.shadow.camera.far = 400;
+  sunLight.shadow.camera.left = -140; sunLight.shadow.camera.right = 140;
+  sunLight.shadow.camera.top = 140; sunLight.shadow.camera.bottom = -140;
+  sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
   function applyGraphics() {
+    const dpr = window.devicePixelRatio || 1;
     if (settings.graphics === 'smooth') {
-      renderer.setPixelRatio(1);
+      renderer.setPixelRatio(Math.min(dpr, 1.15));
       renderer.shadowMap.enabled = false;
-      sunLight.castShadow = false;
+      camera.far = 310;
     } else if (settings.graphics === 'standard') {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+      renderer.setPixelRatio(Math.min(dpr, 1.45));
       renderer.shadowMap.enabled = true;
-      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(512, 512);
+      if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+      camera.far = 470;
     } else {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+      renderer.setPixelRatio(Math.min(dpr, 2.0));
       renderer.shadowMap.enabled = true;
-      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+      camera.far = 620;
     }
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.updateProjectionMatrix();
   }
+
 
   /* =========================================================================
      INDIA MAP: VICTORIA MEMORIAL, HOUSES, JUMP TIRES & WATCHTOWERS
      ========================================================================= */
-  const MAP_HALF = 185;
+  const MAP_HALF = 250;
   const BASE_LAND_Y = 1.8;
   const WATER_LEVEL = -2.0;
 
@@ -355,29 +612,33 @@
 
   const INDIA_LOCATIONS = [
     { name: 'Victoria Memorial', x: 0,    z: 0,    major: true },
-    { name: 'Howrah',            x: -88,  z: -85,  major: false },
-    { name: 'Delhi',             x: 0,    z: -115, major: false },
-    { name: 'Mumbai',            x: -110, z: 10,   major: false },
-    { name: 'Jaipur',            x: 105,  z: -75,  major: false },
-    { name: 'Goa',               x: -95,  z: 105,  major: false },
-    { name: 'Red Fort',          x: 98,   z: 95,   major: false },
-    { name: 'Chennai',           x: 112,  z: 12,   major: false },
-    { name: 'Ladakh',            x: 0,    z: 118,  major: false }
+    { name: 'Howrah',            x: -115, z: -110, major: false },
+    { name: 'Delhi',             x: 0,    z: -155, major: false },
+    { name: 'Mumbai',            x: -155, z: 12,   major: false },
+    { name: 'Jaipur',            x: 142,  z: -102, major: false },
+    { name: 'Goa',               x: -135, z: 140,  major: false },
+    { name: 'Red Fort',          x: 138,  z: 132,  major: false },
+    { name: 'Chennai',           x: 158,  z: 14,   major: false },
+    { name: 'Ladakh',            x: 0,    z: 158,  major: false }
   ];
 
-    const HOUSE_SITES = [
-    { x: -58, z: -55, w: 12, d: 10, hasVendor: true,  hasTire: true },
-    { x: 58,  z: -55, w: 12, d: 10, hasVendor: true,  hasTire: true },
-    { x: -58, z: 55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
-    { x: 58,  z: 55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
-    { x: 22,  z: -108,w: 14, d: 10, hasVendor: true,  hasTire: false },
-    { x: 108, z: 22,  w: 12, d: 10, hasVendor: true,  hasTire: false },
-    { x: -108,z: -22, w: 12, d: 10, hasVendor: true,  hasTire: false },
-    { x: -22, z: 108, w: 14, d: 10, hasVendor: true,  hasTire: false },
-    { x: -100,z: -95, w: 12, d: 10, hasVendor: false, hasTire: true },
-    { x: 100, z: -95, w: 12, d: 10, hasVendor: false, hasTire: false },
-    { x: -98, z: 102, w: 12, d: 10, hasVendor: false, hasTire: true },
-    { x: 98,  z: 102, w: 12, d: 10, hasVendor: false, hasTire: false }
+  const HOUSE_SITES = [
+    { x: -58,  z: -55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
+    { x: 58,   z: -55,  w: 12, d: 10, hasVendor: true,  hasTire: true },
+    { x: -58,  z: 55,   w: 12, d: 10, hasVendor: true,  hasTire: true },
+    { x: 58,   z: 55,   w: 12, d: 10, hasVendor: true,  hasTire: true },
+    { x: 22,   z: -108, w: 14, d: 10, hasVendor: true,  hasTire: false },
+    { x: 108,  z: 22,   w: 12, d: 10, hasVendor: true,  hasTire: false },
+    { x: -108, z: -22,  w: 12, d: 10, hasVendor: true,  hasTire: false },
+    { x: -22,  z: 108,  w: 14, d: 10, hasVendor: true,  hasTire: false },
+    { x: -100, z: -95,  w: 12, d: 10, hasVendor: false, hasTire: true },
+    { x: 100,  z: -95,  w: 12, d: 10, hasVendor: false, hasTire: false },
+    { x: -98,  z: 102,  w: 12, d: 10, hasVendor: false, hasTire: true },
+    { x: 98,   z: 102,  w: 12, d: 10, hasVendor: false, hasTire: false },
+    { x: -158, z: -152, w: 14, d: 11, hasVendor: true,  hasTire: true },
+    { x: 158,  z: -152, w: 14, d: 11, hasVendor: true,  hasTire: false },
+    { x: -155, z: 156,  w: 14, d: 11, hasVendor: true,  hasTire: true },
+    { x: 155,  z: 156,  w: 14, d: 11, hasVendor: true,  hasTire: false }
   ];
 
 
@@ -422,7 +683,7 @@
     return h;
   }
 
-  const terrainMat = new THREE.MeshStandardMaterial({ map: TEX.grass, bumpMap: TEX.grass, bumpScale: 0.08, roughness: 0.92 });
+  const terrainMat = new THREE.MeshStandardMaterial({ map: TEX.grass, bumpMap: TEX.grass, bumpScale: 0.11, roughness: 0.96, metalness: 0.02 });
   const terrainGeo = new THREE.PlaneGeometry(MAP_HALF * 2.18, MAP_HALF * 2.18, 92, 92);
   terrainGeo.rotateX(-Math.PI / 2);
   const tp = terrainGeo.attributes.position;
@@ -446,7 +707,7 @@
   oceanMesh.rotation.x = -Math.PI / 2; oceanMesh.position.y = WATER_LEVEL;
   scene.add(oceanMesh);
 
-  const roadMat = new THREE.MeshStandardMaterial({ map: TEX.road, bumpMap: TEX.road, bumpScale: 0.05, roughness: 0.88 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: TEX.road, bumpMap: TEX.road, bumpScale: 0.08, roughness: 0.92, metalness: 0.04 });
   const rNS = new THREE.Mesh(new THREE.PlaneGeometry(11.5, MAP_HALF * 1.82), roadMat);
   rNS.rotation.x = -Math.PI / 2; rNS.position.y = BASE_LAND_Y + 0.06; rNS.receiveShadow = true;
   scene.add(rNS);
@@ -467,7 +728,7 @@
 
   function addVendingMachine(x, z, rotY = 0) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.35, 0.9), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3, metalness: 0.4 }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.35, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.48, metalness: 0.42 }));
     body.position.y = 1.18; body.castShadow = true;
     const screen = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     screen.position.set(0, 1.48, 0.44);
@@ -483,9 +744,9 @@
   function addJumpTire(x, z) {
     const gy = getTerrainHeight(x, z);
     const g = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.55, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.55, 16), new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.88, metalness: 0.05 }));
     outer.position.y = 0.28; outer.castShadow = true;
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0xc28a1d, roughness: 0.55, metalness: 0.35 }));
     core.position.y = 0.28;
     g.add(outer, core); g.position.set(x, gy, z); scene.add(g);
     jumpTires.push({ x, z, y: gy, cd: 0 });
@@ -587,8 +848,8 @@
   }
   buildVictoriaMemorial();
 
-  const houseWallMat = new THREE.MeshStandardMaterial({ map: TEX.houseWall, bumpMap: TEX.houseWall, bumpScale: 0.06, roughness: 0.82 });
-  const roofMat = new THREE.MeshStandardMaterial({ map: TEX.roof, bumpMap: TEX.roof, bumpScale: 0.07, roughness: 0.76 });
+  const houseWallMat = new THREE.MeshStandardMaterial({ map: TEX.houseWall, bumpMap: TEX.houseWall, bumpScale: 0.09, roughness: 0.90, metalness: 0.02 });
+  const roofMat = new THREE.MeshStandardMaterial({ map: TEX.roof, bumpMap: TEX.roof, bumpScale: 0.09, roughness: 0.86, metalness: 0.04 });
 
   HOUSE_SITES.forEach(h => {
     const gy = getTerrainHeight(h.x, h.z);
@@ -621,9 +882,13 @@
   addWatchtower(34, 26);
   addWatchtower(-36, 78);
 
-  const barrierMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c361b, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x246b2c, roughness: 0.82 });
+  const barrierMat = new THREE.MeshStandardMaterial({ color: 0x5c646d, roughness: 0.92, metalness: 0.05 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x3f2b1d, roughness: 0.95 });
+  const leafMats = [
+    new THREE.MeshStandardMaterial({ color: 0x2f4b26, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({ color: 0x3b582c, roughness: 0.90 }),
+    new THREE.MeshStandardMaterial({ color: 0x263d1e, roughness: 0.94 })
+  ];
 
   for (let i = 0; i < 20; i++) {
     const ang = (i / 20) * Math.PI * 2;
@@ -640,16 +905,27 @@
     if (Math.hypot(tx, tz) < 40 || Math.abs(tx) < 13 || Math.abs(tz) < 13) continue;
     if (HOUSE_SITES.some(h => Math.hypot(tx - h.x, tz - h.z) < 16)) continue;
     const gy = getTerrainHeight(tx, tz);
-    const sc = 0.85 + Math.random() * 0.45;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * sc, 0.48 * sc, 4.8 * sc, 7), barkMat);
-    trunk.position.set(tx, gy + 2.4 * sc, tz); trunk.castShadow = true;
+    const sc = 0.85 + Math.random() * 0.5;
+    const lMat = leafMats[i % leafMats.length];
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * sc, 0.46 * sc, 4.8 * sc, 7), barkMat);
+    trunk.position.set(tx, gy + 2.4 * sc, tz); trunk.castShadow = true; trunk.receiveShadow = true;
     scene.add(trunk); shootObstacles.push(trunk);
     wallColliders.push({ minX: tx - 0.6, maxX: tx + 0.6, minZ: tz - 0.6, maxZ: tz + 0.6, maxY: gy + 5 });
-    const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5 * sc, 1), leafMat);
-    crown1.position.set(tx, gy + 5.2 * sc, tz); crown1.castShadow = true;
-    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8 * sc, 1), leafMat);
-    crown2.position.set(tx + 0.6 * sc, gy + 6.7 * sc, tz - 0.4 * sc);
-    scene.add(crown1, crown2);
+
+    const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3 * sc, 1), lMat);
+    crown1.scale.set(1.15, 0.78, 1.05);
+    crown1.rotation.set(0.2, i * 0.7, 0.1);
+    crown1.position.set(tx, gy + 5.0 * sc, tz); crown1.castShadow = true; crown1.receiveShadow = true;
+
+    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75 * sc, 1), leafMats[(i + 1) % leafMats.length]);
+    crown2.scale.set(1.1, 0.72, 1.1);
+    crown2.position.set(tx + 0.75 * sc, gy + 6.3 * sc, tz - 0.45 * sc);
+
+    const crown3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55 * sc, 1), leafMats[(i + 2) % leafMats.length]);
+    crown3.scale.set(1.05, 0.75, 1.15);
+    crown3.position.set(tx - 0.7 * sc, gy + 5.8 * sc, tz + 0.55 * sc);
+
+    scene.add(crown1, crown2, crown3);
   }
 
   const zoneMesh = new THREE.Mesh(
@@ -662,7 +938,7 @@
   /* =========================================================================
      REAL 3D .GLB MODEL LOADER, HAND-BONE GUN SYNC & PROCEDURAL RUN ANIMATION
      ========================================================================= */
-  const glbCache = { player: null, bot: null, playerUsed: false };
+  const glbCache = { player: null, bot: null, playerUsed: false, chars: {}, weapons: {}, glooTex: {} };
   const _handWorldPos = new THREE.Vector3();
 
   function cloneSkinnedModel(source) {
@@ -1088,9 +1364,13 @@
 
 
 
-  function attachGlbToChar(charObj, gltfData, faceRotY) {
-    if (!gltfData || charObj.glbState) return;
-    const useDirect = (gltfData === glbCache.player && !glbCache.playerUsed);
+  function attachGlbToChar(charObj, gltfData, faceRotY, forceReplace = false) {
+    if (!gltfData || (charObj.glbState && !forceReplace)) return;
+    if (forceReplace && charObj.glbState) {
+      charObj.glbRoot.remove(charObj.glbState.holder);
+      charObj.glbState = null;
+    }
+    const useDirect = (!forceReplace && gltfData === glbCache.player && !glbCache.playerUsed);
     if (useDirect) glbCache.playerUsed = true;
 
     const gs = buildNormalizedGlbHolder(gltfData, faceRotY, useDirect);
@@ -1107,12 +1387,31 @@
   /* =========================================================================
      WEAPONS, CHARACTERS, CARGO PLANE & VEHICLES
      ========================================================================= */
-  function createWeapon3D(weaponId) {
+  function getSelectedGunSkinEntry(weaponId) {
+    const list = GUN_SKINS[weaponId];
+    if (!list || !list.length) return null;
+    const selId = loadoutState.gunSkins[weaponId] || 'default';
+    return list.find(s => s.id === selId) || list[0];
+  }
+
+  function createWeapon3D(weaponId, usePlayerSkin = true) {
     const w = WEAPONS[weaponId] || WEAPONS.AK47;
     const g = new THREE.Group();
     if (weaponId === 'FIST') return g;
-       if (weaponId === 'AK47' && glbCache.ak47) {
-      const inner = glbCache.ak47.clone(true);
+
+    let glbModelScene = null;
+    if (usePlayerSkin) {
+      const skinEntry = getSelectedGunSkinEntry(weaponId);
+      if (skinEntry && skinEntry.modelUrl && glbCache.weapons[skinEntry.modelUrl]) {
+        glbModelScene = glbCache.weapons[skinEntry.modelUrl];
+      }
+    }
+    if (!glbModelScene && weaponId === 'AK47' && glbCache.ak47) {
+      glbModelScene = glbCache.ak47;
+    }
+
+    if (glbModelScene) {
+      const inner = glbModelScene.clone(true);
       inner.updateMatrixWorld(true);
       const b1 = new THREE.Box3().setFromObject(inner);
       const s1 = new THREE.Vector3();
@@ -1127,7 +1426,8 @@
       b2.getSize(s2);
       b2.getCenter(c2);
       const maxDim = Math.max(s2.x, s2.y, s2.z) || 1;
-      const sc = 0.92 / maxDim;
+      const targetLen = weaponId === 'AWM' ? 1.15 : (weaponId === 'DEAGLE' ? 0.42 : (weaponId === 'MP40' ? 0.72 : 0.92));
+      const sc = targetLen / maxDim;
 
       const wrap = new THREE.Group();
       inner.position.set(-c2.x, -c2.y, -c2.z);
@@ -1316,7 +1616,7 @@
     charObj.curWpnMesh = null; charObj.backWpnMesh = null;
 
     if (weaponId && weaponId !== 'FIST') {
-      charObj.curWpnMesh = createWeapon3D(weaponId);
+      charObj.curWpnMesh = createWeapon3D(weaponId, charObj === playerVisual);
       if (charObj.glbState) {
         charObj.glbWeaponMount.add(charObj.curWpnMesh);
       } else {
@@ -1415,13 +1715,13 @@
   let isScoped = false, isFiring = false, isReloading = false, isDiving = false;
   let autoSprint = false, isHudEditing = false, hudReturnPhase = 'LOBBY';
   let fireCooldown = 0, matchStartTime = 0, landTime = 0;
-  let initialShopTimer = 0, zoneRadius = 195, zoneWaitTimer = 25;
+  let initialShopTimer = 0, zoneRadius = 255, zoneWaitTimer = 25;
 
   const driveInput = { gas: false, brake: false, left: false, right: false };
 
   const bots = [], botHitMeshes = [], lootObjects = [], glooWalls = [], grenades = [], tracers = [], particles = [];
   const planeMesh = createCargoPlane();
-  const planeState = { x: -160, y: 115, z: -150, dirX: 0.72, dirZ: 0.69, startX: -160, startZ: -150, endX: 160, endZ: 160 };
+  const planeState = { x: -215, y: 120, z: -205, dirX: 0.72, dirZ: 0.69, startX: -215, startZ: -205, endX: 215, endZ: 215 };
 
   const vehicles = [
     createVehicle('sport', 6, 36, 0xdc2626),
@@ -1475,16 +1775,92 @@
     v.mesh.add(wrap);
   }
 
+  function loadCharacterSkin(charId) {
+    const entry = CHARACTER_SKINS.find(c => c.id === charId) || CHARACTER_SKINS[0];
+    loadoutState.charId = entry.id;
+    saveLoadoutState();
+    if (typeof THREE.GLTFLoader === 'undefined' || !entry.modelUrl) return;
+    if (glbCache.chars[entry.modelUrl]) {
+      attachGlbToChar(playerVisual, glbCache.chars[entry.modelUrl], entry.faceRot, true);
+      return;
+    }
+    const loader = new THREE.GLTFLoader();
+    loader.load(entry.modelUrl, gltf => {
+      glbCache.chars[entry.modelUrl] = gltf;
+      if (entry.id === 'default') glbCache.player = gltf;
+      if (loadoutState.charId === entry.id) {
+        attachGlbToChar(playerVisual, gltf, entry.faceRot, true);
+      }
+    }, undefined, () => {
+      showFeed('MODEL NOT FOUND');
+      setVaultStatus('File not found: ' + entry.modelUrl, true);
+    });
+  }
+
+  function loadGunSkin(weaponId, skinId) {
+    const list = GUN_SKINS[weaponId];
+    if (!list) return;
+    const entry = list.find(s => s.id === skinId) || list[0];
+    loadoutState.gunSkins[weaponId] = entry.id;
+    saveLoadoutState();
+
+    const refreshPlayerGun = () => {
+      if (playerVisual.equippedWeaponId === weaponId || player.slots.some(s => s && s.id === weaponId)) {
+        equipVisualWeapon(playerVisual, playerVisual.equippedWeaponId, playerVisual.stowedWeaponId);
+        updateGlbHandWeapon(playerVisual);
+      }
+    };
+
+    if (!entry.modelUrl) { refreshPlayerGun(); return; }
+    if (glbCache.weapons[entry.modelUrl]) { refreshPlayerGun(); return; }
+    if (typeof THREE.GLTFLoader === 'undefined') return;
+
+    const loader = new THREE.GLTFLoader();
+    loader.load(entry.modelUrl, gltf => {
+      gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      glbCache.weapons[entry.modelUrl] = gltf.scene;
+      if (entry.modelUrl === './ak47.glb') glbCache.ak47 = gltf.scene;
+      refreshPlayerGun();
+    }, undefined, () => {
+      showFeed('GUN FILE NOT FOUND');
+      setVaultStatus('File not found: ' + entry.modelUrl, true);
+      refreshPlayerGun();
+    });
+  }
+
+  function loadGlooSkin(glooId) {
+    const entry = GLOO_SKINS.find(g => g.id === glooId) || GLOO_SKINS[0];
+    loadoutState.glooId = entry.id;
+    saveLoadoutState();
+    if (!entry.textureUrl || glbCache.glooTex[entry.textureUrl]) return;
+    hdTexLoader.load(entry.textureUrl, tex => {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.encoding = THREE.sRGBEncoding;
+      glbCache.glooTex[entry.textureUrl] = tex;
+    }, undefined, () => {});
+  }
+
+  function getActiveGlooTexture() {
+    const entry = GLOO_SKINS.find(g => g.id === loadoutState.glooId) || GLOO_SKINS[0];
+    if (entry && entry.textureUrl && glbCache.glooTex[entry.textureUrl]) {
+      return glbCache.glooTex[entry.textureUrl];
+    }
+    return TEX.glooIce;
+  }
+
   function preloadGlbModels() {
     if (typeof THREE.GLTFLoader === 'undefined') return;
     const loader = new THREE.GLTFLoader();
 
-    if (CUSTOM_GLB_CONFIG.playerModelUrl) {
-      loader.load(CUSTOM_GLB_CONFIG.playerModelUrl, gltf => {
-        glbCache.player = gltf;
-        attachGlbToChar(playerVisual, gltf, CUSTOM_GLB_CONFIG.playerFaceRotation);
-      }, undefined, () => {});
-    }
+    // Load saved character skin (defaults to ./player.glb)
+    loadCharacterSkin(loadoutState.charId);
+    // Preload saved gloo wall skin image & saved gun skins
+    loadGlooSkin(loadoutState.glooId);
+    Object.keys(loadoutState.gunSkins).forEach(wId => {
+      const entry = getSelectedGunSkinEntry(wId);
+      if (entry && entry.modelUrl) loadGunSkin(wId, entry.id);
+    });
 
     if (CUSTOM_GLB_CONFIG.botModelUrl) {
       loader.load(CUSTOM_GLB_CONFIG.botModelUrl, gltf => {
@@ -1496,6 +1872,7 @@
     loader.load('./ak47.glb', gltf => {
       gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       glbCache.ak47 = gltf.scene;
+      glbCache.weapons['./ak47.glb'] = gltf.scene;
       if (playerVisual.equippedWeaponId === 'AK47') {
         equipVisualWeapon(playerVisual, 'AK47', playerVisual.stowedWeaponId);
         updateGlbHandWeapon(playerVisual);
@@ -1623,7 +2000,9 @@
       document.getElementById('shop-modal').style.display === 'flex' ||
       document.getElementById('bag-modal').style.display === 'flex' ||
       document.getElementById('settings-modal').style.display === 'flex' ||
-      document.getElementById('fullmap-modal').style.display === 'flex'
+      document.getElementById('fullmap-modal').style.display === 'flex' ||
+      (document.getElementById('vault-modal') && document.getElementById('vault-modal').style.display === 'flex') ||
+      (document.getElementById('profile-modal') && document.getElementById('profile-modal').style.display === 'flex')
     );
   }
 
@@ -2002,7 +2381,7 @@
       pos.setX(i, pos.getX(i) + n);
     }
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: TEX.glooIce, roughness: 0.58, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: getActiveGlooTexture(), roughness: 0.58, side: THREE.DoubleSide }));
     mesh.position.set(player.x + fx * 0.65, gy + 1.38, player.z + fz * 0.65);
     mesh.rotation.y = yaw; mesh.castShadow = true; mesh.receiveShadow = true;
     scene.add(mesh);
@@ -2377,9 +2756,12 @@
     document.getElementById('shop-modal').style.display = 'none';
     document.getElementById('bag-modal').style.display = 'none';
     document.getElementById('fullmap-modal').style.display = 'none';
+    if (document.getElementById('vault-modal')) document.getElementById('vault-modal').style.display = 'none';
+    if (document.getElementById('profile-modal')) document.getElementById('profile-modal').style.display = 'none';
     elLobby.style.display = 'block';
     phase = 'LOBBY';
     lobbyCharYaw = Math.PI;
+    syncLobbyProfileUI();
 
     player.x = 0; player.z = 22.8; player.y = getTerrainHeight(0, 22.8);
     playerVisual.root.visible = true;
@@ -2436,10 +2818,10 @@
     activeVehicle = null; isScoped = false; isReloading = false; autoSprint = false; isDiving = false;
     driveInput.gas = driveInput.brake = driveInput.left = driveInput.right = false;
     btnSprint.classList.remove('active'); btnCrouch.classList.remove('active'); btnProne.classList.remove('active'); btnDive.classList.remove('active');
-    zoneRadius = 195; zoneWaitTimer = 25; initialShopTimer = 30;
+    zoneRadius = 255; zoneWaitTimer = 25; initialShopTimer = 30;
     matchStartTime = performance.now();
 
-    planeState.x = -155; planeState.y = 115; planeState.z = -145;
+    planeState.x = -210; planeState.y = 120; planeState.z = -200;
     planeCamYaw = 0.72; planeCamPitch = 0.25;
     planeMesh.visible = true;
     planeMesh.position.set(planeState.x, planeState.y, planeState.z);
@@ -2525,11 +2907,39 @@
     const surv = Math.floor((performance.now() - matchStartTime) / 1000);
     const hsRate = player.totalHits > 0 ? Math.round((player.headshots / player.totalHits) * 100) : 0;
 
+    const xpGain = (victory ? 120 : 40) + player.kills * 35 + Math.floor(surv / 10) * 5;
+    const goldGain = (victory ? 300 : 80) + player.kills * 60 + Math.floor(player.totalDamage / 20);
+    let diaGain = victory ? 25 : (player.kills >= 5 ? 10 : 0);
+
+    profileState.matches++;
+    if (victory) profileState.wins++;
+    profileState.totalKills += player.kills;
+    profileState.totalHeadshots += player.headshots;
+    profileState.totalHits += player.totalHits;
+    profileState.totalDamage += player.totalDamage;
+    profileState.bestKills = Math.max(profileState.bestKills, player.kills);
+    profileState.totalSurviveSec += surv;
+    profileState.xp += xpGain;
+    profileState.gold += goldGain;
+    profileState.diamonds += diaGain;
+
+    let leveledUp = false;
+    while (profileState.xp >= profileState.level * 150) {
+      profileState.xp -= profileState.level * 150;
+      profileState.level++;
+      profileState.diamonds += 20;
+      diaGain += 20;
+      leveledUp = true;
+    }
+    saveProfileState();
+    syncLobbyProfileUI();
+
     document.getElementById('end-rank').textContent = victory ? '#1' : `#${aliveLeft}`;
     const t = document.getElementById('end-title');
     t.textContent = victory ? 'BOOYAH!' : 'ELIMINATED';
     t.style.color = victory ? '#ea580c' : '#dc2626';
-    document.getElementById('end-desc').textContent = victory ? 'CHAMPION' : 'BETTER LUCK NEXT MATCH';
+    const rewardTxt = `+${xpGain} XP • +${goldGain} GOLD` + (diaGain > 0 ? ` • +${diaGain} DIA` : '') + (leveledUp ? ` • LEVEL UP (LV.${profileState.level})!` : '');
+    document.getElementById('end-desc').textContent = (victory ? 'CHAMPION • ' : '') + rewardTxt;
     const kEl = document.getElementById('end-killer');
     if (!victory && player.killedBy) { kEl.style.display = 'inline-block'; kEl.textContent = `BY ${player.killedBy}`; }
     else kEl.style.display = 'none';
@@ -2897,7 +3307,13 @@
   document.getElementById('close-settings-btn').addEventListener('click', () => { document.getElementById('settings-modal').style.display = 'none'; });
   document.getElementById('btn-apply-settings').addEventListener('click', () => {
     const nv = document.getElementById('player-name-input').value.trim();
-    if (nv) { settings.playerName = nv; document.getElementById('player-name-text').textContent = nv; }
+    if (nv) {
+      settings.playerName = nv;
+      profileState.name = nv;
+      saveProfileState();
+      syncLobbyProfileUI();
+    }
+    saveSettingsState();
     document.getElementById('settings-modal').style.display = 'none';
   });
   document.getElementById('btn-exit-lobby').addEventListener('click', enterLobby);
@@ -2913,31 +3329,43 @@
 
   document.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active'); settings.graphics = btn.dataset.gfx; applyGraphics();
+    btn.classList.add('active'); settings.graphics = btn.dataset.gfx; applyGraphics(); saveSettingsState();
   }));
 
-  [['general', 'sens-general', 'val-general'], ['reddot', 'sens-reddot', 'val-reddot'],
-   ['s2x', 'sens-2x', 'val-2x'], ['s4x', 'sens-4x', 'val-4x'],
-   ['sniper', 'sens-sniper', 'val-sniper'], ['freelook', 'sens-freelook', 'val-freelook']].forEach(([k, id, vid]) => {
+  const SENS_PAIRS = [
+    ['general', 'sens-general', 'val-general'], ['reddot', 'sens-reddot', 'val-reddot'],
+    ['s2x', 'sens-2x', 'val-2x'], ['s4x', 'sens-4x', 'val-4x'],
+    ['sniper', 'sens-sniper', 'val-sniper'], ['freelook', 'sens-freelook', 'val-freelook']
+  ];
+  function syncSettingsUI() {
+    SENS_PAIRS.forEach(([k, id, vid]) => {
+      const sl = document.getElementById(id), vl = document.getElementById(vid);
+      if (sl) sl.value = settings.sens[k];
+      if (vl) vl.textContent = settings.sens[k];
+    });
+    const ab = document.getElementById('aim-mode-btn');
+    if (ab) {
+      ab.classList.toggle('on', settings.aimMode === 'default');
+      ab.textContent = settings.aimMode === 'default' ? 'DEFAULT' : 'FULL CTRL';
+    }
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gfx === settings.graphics));
+  }
+  SENS_PAIRS.forEach(([k, id, vid]) => {
     const sl = document.getElementById(id), vl = document.getElementById(vid);
-    sl.addEventListener('input', () => { settings.sens[k] = Number(sl.value); vl.textContent = sl.value; });
+    sl.addEventListener('input', () => { settings.sens[k] = Number(sl.value); vl.textContent = sl.value; saveSettingsState(); });
   });
 
   document.getElementById('btn-reset-sens').addEventListener('click', () => {
     Object.assign(settings.sens, { general: 90, reddot: 84, s2x: 85, s4x: 85, sniper: 80, freelook: 85 });
-    document.getElementById('sens-general').value = 90; document.getElementById('val-general').textContent = 90;
-    document.getElementById('sens-reddot').value = 84; document.getElementById('val-reddot').textContent = 84;
-    document.getElementById('sens-2x').value = 85; document.getElementById('val-2x').textContent = 85;
-    document.getElementById('sens-4x').value = 85; document.getElementById('val-4x').textContent = 85;
-    document.getElementById('sens-sniper').value = 80; document.getElementById('val-sniper').textContent = 80;
-    document.getElementById('sens-freelook').value = 85; document.getElementById('val-freelook').textContent = 85;
+    syncSettingsUI();
+    saveSettingsState();
   });
 
   const aimModeBtn = document.getElementById('aim-mode-btn');
   aimModeBtn.addEventListener('click', () => {
     settings.aimMode = settings.aimMode === 'default' ? 'full' : 'default';
-    aimModeBtn.classList.toggle('on', settings.aimMode === 'default');
-    aimModeBtn.textContent = settings.aimMode === 'default' ? 'DEFAULT' : 'FULL CTRL';
+    syncSettingsUI();
+    saveSettingsState();
   });
 
   window.addEventListener('keydown', e => {
@@ -3086,7 +3514,7 @@
       updatePlaneLabels();
       drawMapCanvas(minimapCtx, 124, false);
       if (document.getElementById('fullmap-modal').style.display === 'flex') drawFullMap();
-      if (planeState.x > 145 || planeState.z > 145) ejectFromPlane();
+      if (planeState.x > 205 || planeState.z > 205) ejectFromPlane();
       renderer.render(scene, camera);
       return;
     }
@@ -3351,8 +3779,10 @@
     if (!activeVehicle) {
       for (let i = 0; i < lootObjects.length; i++) {
         const l = lootObjects[i]; if (!l.active) continue;
-        if (l.type !== 'mushroom') l.mesh.rotation.y += dt * 1.8;
-        if (Math.hypot(l.x - player.x, l.z - player.z) < 2.65) {
+        const dLoot = Math.hypot(l.x - player.x, l.z - player.z);
+        l.mesh.visible = (dLoot < 75);
+        if (l.mesh.visible && l.type !== 'mushroom') l.mesh.rotation.y += dt * 1.8;
+        if (dLoot < 2.65) {
           if (l.type === 'medkit') {
             l.active = false; scene.remove(l.mesh); player.medkits++;
             SoundHooks.onLoot(); showFeed('+1 MEDKIT'); updateHUD();
@@ -3462,11 +3892,14 @@
         b.visual.legL.rotation.x = Math.sin(b.walkPhase) * 0.55;
         b.visual.legR.rotation.x = -Math.sin(b.walkPhase) * 0.55;
       }
-      if (dp < 90) setCharacterAnim(b.visual, isMoving ? 'move' : 'idle', dt);
-
       resolveWalls(b);
       b.y = getTerrainHeight(b.x, b.z);
-      b.visual.root.position.set(b.x, b.y, b.z);
+      const maxBotVis = (settings.graphics === 'smooth') ? 85 : 135;
+      b.visual.root.visible = (dp < maxBotVis);
+      if (b.visual.root.visible) {
+        b.visual.root.position.set(b.x, b.y, b.z);
+        if (dp < 65) setCharacterAnim(b.visual, isMoving ? 'move' : 'idle', dt);
+      }
 
       b.fireTimer -= dt;
       if (dp < 44 && b.fireTimer <= 0) {
@@ -3493,15 +3926,470 @@
       if (p.life <= 0) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); particles.splice(i, 1); }
     }
 
-    drawMapCanvas(minimapCtx, 124, false);
-    if (document.getElementById('fullmap-modal').style.display === 'flex') drawFullMap();
+    if ((fpsCount % 6) === 0) drawMapCanvas(minimapCtx, 124, false);
+    if (document.getElementById('fullmap-modal').style.display === 'flex' && (fpsCount % 10) === 0) drawFullMap();
     renderer.render(scene, camera);
   }
+
+  /* =========================================================================
+     VAULT / SKINS MODAL UI (AUTO-INJECT + TOUCH-SAFE + LIVE STATUS)
+     ========================================================================= */
+  let activeVaultTab = 'char';
+
+  function setVaultStatus(msg, isErr = false) {
+    const st = document.getElementById('vault-status-msg');
+    if (!st) return;
+    st.textContent = msg;
+    st.style.color = isErr ? '#dc2626' : '#15803d';
+    st.style.display = msg ? 'block' : 'none';
+  }
+
+  function ensureVaultModalExists() {
+    let modal = document.getElementById('vault-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'vault-modal';
+      modal.className = 'modal-backdrop';
+      modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.65); align-items:center; justify-content:center;';
+      modal.innerHTML = `
+        <div class="modal-card glass-white-solid vault-panel" style="width:min(92vw,520px); max-height:84vh; display:flex; flex-direction:column; background:rgba(255,255,255,0.96); border-radius:16px; padding:14px; color:#0f172a;">
+          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0; font-size:16px;">VAULT &amp; SKINS</h2>
+            <button id="close-vault-btn" class="close-x dark-x" style="padding:4px 10px; border:none; border-radius:8px; background:#e2e8f0; color:#0f172a; font-weight:800; cursor:pointer;">X</button>
+          </div>
+          <div class="vault-tabs" style="display:flex; gap:8px; margin-bottom:10px;">
+            <button class="vault-tab active" data-vtab="char" style="flex:1; padding:8px; border:none; border-radius:10px; font-weight:800; cursor:pointer;">CHARACTER</button>
+            <button class="vault-tab" data-vtab="guns" style="flex:1; padding:8px; border:none; border-radius:10px; font-weight:800; cursor:pointer;">GUN SKINS</button>
+            <button class="vault-tab" data-vtab="gloo" style="flex:1; padding:8px; border:none; border-radius:10px; font-weight:800; cursor:pointer;">GLOO WALL</button>
+          </div>
+          <div id="vault-status-msg" style="display:none; font-size:11px; font-weight:800; margin-bottom:8px; text-align:center;"></div>
+          <div id="vault-content" class="vault-grid" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto;"></div>
+        </div>`;
+      document.body.appendChild(modal);
+    } else {
+      modal.style.zIndex = '9999';
+      if (!document.getElementById('vault-status-msg')) {
+        const st = document.createElement('div');
+        st.id = 'vault-status-msg';
+        st.style.cssText = 'display:none; font-size:11px; font-weight:800; margin-bottom:8px; text-align:center;';
+        const vc = document.getElementById('vault-content');
+        if (vc && vc.parentNode) vc.parentNode.insertBefore(st, vc);
+      }
+    }
+    return modal;
+  }
+
+  function renderVaultModal() {
+    ensureVaultModalExists();
+    const box = document.getElementById('vault-content');
+    if (!box) return;
+    box.innerHTML = '';
+
+    document.querySelectorAll('.vault-tab').forEach(t => {
+      const isAct = (t.dataset.vtab || 'char') === activeVaultTab;
+      t.classList.toggle('active', isAct);
+      t.style.background = isAct ? 'linear-gradient(135deg,#f97316,#ea580c)' : 'rgba(15,23,42,0.08)';
+      t.style.color = isAct ? '#ffffff' : '#1e293b';
+    });
+
+    if (activeVaultTab === 'char') {
+      CHARACTER_SKINS.forEach(ch => {
+        const eq = loadoutState.charId === ch.id;
+        const card = document.createElement('div');
+        card.className = 'vault-card' + (eq ? ' equipped' : '');
+        card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:12px; background:' + (eq ? '#fff7ed' : '#f8fafc') + '; border:1px solid ' + (eq ? '#f97316' : 'rgba(15,23,42,0.12)') + '; color:#0f172a;';
+        card.innerHTML = `<div><strong>${ch.name}</strong><br><small style="opacity:0.7">${ch.modelUrl}</small></div><button class="vault-eq-btn" style="padding:6px 12px; border:none; border-radius:8px; background:${eq ? '#16a34a' : '#0f172a'}; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">${eq ? 'EQUIPPED' : 'EQUIP'}</button>`;
+        card.querySelector('button').addEventListener('click', e => {
+          e.stopPropagation();
+          setVaultStatus(`Loading ${ch.name}...`);
+          loadCharacterSkin(ch.id);
+          renderVaultModal();
+        });
+        box.appendChild(card);
+      });
+    } else if (activeVaultTab === 'guns') {
+      Object.keys(GUN_SKINS).forEach(wId => {
+        const row = document.createElement('div');
+        row.className = 'vault-gun-row';
+        row.style.cssText = 'padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12);';
+        const curSkin = loadoutState.gunSkins[wId] || 'default';
+        let chips = '';
+        GUN_SKINS[wId].forEach(sk => {
+          const isAct = curSkin === sk.id;
+          chips += `<button class="skin-chip ${isAct ? 'active' : ''}" data-w="${wId}" data-s="${sk.id}" style="padding:5px 10px; border-radius:8px; border:1px solid ${isAct ? '#ea580c' : 'rgba(15,23,42,0.18)'}; background:${isAct ? '#f97316' : '#fff'}; color:${isAct ? '#fff' : '#334155'}; font-size:11px; font-weight:700; cursor:pointer;">${sk.name}</button>`;
+        });
+        row.innerHTML = `<div class="vgr-title" style="font-weight:900; font-size:12px; color:#0f172a; margin-bottom:6px;">${wId}</div><div class="vgr-chips" style="display:flex; flex-wrap:wrap; gap:6px;">${chips}</div>`;
+        row.querySelectorAll('.skin-chip').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            setVaultStatus(`Equipped ${btn.textContent}!`);
+            loadGunSkin(btn.dataset.w, btn.dataset.s);
+            renderVaultModal();
+          });
+        });
+        box.appendChild(row);
+      });
+    } else if (activeVaultTab === 'gloo') {
+      GLOO_SKINS.forEach(gl => {
+        const eq = loadoutState.glooId === gl.id;
+        const card = document.createElement('div');
+        card.className = 'vault-card' + (eq ? ' equipped' : '');
+        card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:12px; background:' + (eq ? '#fff7ed' : '#f8fafc') + '; border:1px solid ' + (eq ? '#f97316' : 'rgba(15,23,42,0.12)') + '; color:#0f172a;';
+        card.innerHTML = `<div><strong>${gl.name}</strong><br><small style="opacity:0.7">${gl.textureUrl || 'Default Ice'}</small></div><button class="vault-eq-btn" style="padding:6px 12px; border:none; border-radius:8px; background:${eq ? '#16a34a' : '#0f172a'}; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">${eq ? 'EQUIPPED' : 'EQUIP'}</button>`;
+        card.querySelector('button').addEventListener('click', e => {
+          e.stopPropagation();
+          setVaultStatus(`Equipped ${gl.name}!`);
+          loadGlooSkin(gl.id);
+          renderVaultModal();
+        });
+        box.appendChild(card);
+      });
+    }
+  }
+
+  function openVaultModal() {
+    const modal = ensureVaultModalExists();
+    stopAllFiring();
+    setVaultStatus('');
+    renderVaultModal();
+    modal.style.display = 'flex';
+  }
+
+  function closeVaultModal() {
+    const modal = document.getElementById('vault-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  const vaultBtnEl = document.getElementById('lobby-vault-btn');
+  if (vaultBtnEl) {
+    // Auto-fix position: move into .lobby-bottom-right next to CUSTOM HUD & force clickable
+    const brBox = document.querySelector('.lobby-bottom-right');
+    if (brBox && vaultBtnEl.parentElement !== brBox) {
+      brBox.insertBefore(vaultBtnEl, brBox.firstChild);
+    }
+    if (brBox) {
+      brBox.style.display = 'flex';
+      brBox.style.gap = '8px';
+      brBox.style.alignItems = 'center';
+      brBox.style.pointerEvents = 'auto';
+    }
+    vaultBtnEl.style.pointerEvents = 'auto';
+    vaultBtnEl.style.position = 'relative';
+    vaultBtnEl.style.zIndex = '999';
+    vaultBtnEl.style.cursor = 'pointer';
+    bindTap(vaultBtnEl, openVaultModal);
+  }
+
+  // Delegate clicks inside vault-modal so Close & Tabs always work even if auto-injected
+  document.addEventListener('click', e => {
+    const closeBtn = e.target.closest('#close-vault-btn');
+    if (closeBtn) { closeVaultModal(); return; }
+    const tabBtn = e.target.closest('.vault-tab');
+    if (tabBtn) {
+      activeVaultTab = tabBtn.dataset.vtab || 'char';
+      setVaultStatus('');
+      renderVaultModal();
+      return;
+    }
+    if (e.target && e.target.id === 'vault-modal') {
+      closeVaultModal();
+    }
+  });
+
+  /* =========================================================================
+     LOBBY PROFILE ICON & MODULAR PROFILE / PROGRESS MODAL
+     ========================================================================= */
+  let activeProfileTab = 'overview';
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\x22/g, '&quot;')
+      .replace(/\x27/g, '&#39;');
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${r}s`;
+    return `${r}s`;
+  }
+
+  function ensureProfileModalExists() {
+    let modal = document.getElementById('profile-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'profile-modal';
+      modal.className = 'modal-backdrop';
+      modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.68); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:12px;';
+      modal.innerHTML = `
+        <div class="modal-card glass-white-solid profile-panel" style="width:min(94vw,540px); max-height:86vh; display:flex; flex-direction:column; background:rgba(255,255,255,0.96); border-radius:18px; padding:14px 16px; color:#0f172a; box-shadow:0 20px 50px rgba(15,23,42,0.35);">
+          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#0284c7,#2563eb); display:flex; align-items:center; justify-content:center; color:#fff;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+              </div>
+              <h2 style="margin:0; font-size:16px; letter-spacing:0.4px;">PLAYER PROFILE</h2>
+            </div>
+            <button id="close-profile-btn" class="close-x dark-x" style="padding:4px 10px; border:none; border-radius:8px; background:#e2e8f0; color:#0f172a; font-weight:800; cursor:pointer;">X</button>
+          </div>
+          <div class="profile-tabs" style="display:flex; gap:6px; margin-bottom:10px;">
+            <button class="profile-tab active" data-ptab="overview" style="flex:1; padding:7px 4px; border:none; border-radius:10px; font-weight:800; font-size:11px; cursor:pointer;">OVERVIEW</button>
+            <button class="profile-tab" data-ptab="stats" style="flex:1; padding:7px 4px; border:none; border-radius:10px; font-weight:800; font-size:11px; cursor:pointer;">STATS</button>
+            <button class="profile-tab" data-ptab="badges" style="flex:1; padding:7px 4px; border:none; border-radius:10px; font-weight:800; font-size:11px; cursor:pointer;">BADGES</button>
+            <button class="profile-tab" data-ptab="about" style="flex:1; padding:7px 4px; border:none; border-radius:10px; font-weight:800; font-size:11px; cursor:pointer;">ABOUT</button>
+          </div>
+          <div id="profile-status-msg" style="display:none; font-size:11px; font-weight:800; margin-bottom:8px; text-align:center; color:#15803d;"></div>
+          <div id="profile-content" style="display:flex; flex-direction:column; gap:10px; overflow-y:auto; padding-right:2px;"></div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+    return modal;
+  }
+
+  function setProfileStatus(msg) {
+    const el = document.getElementById('profile-status-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+    if (msg) setTimeout(() => { if (el.textContent === msg) el.style.display = 'none'; }, 2000);
+  }
+
+  function renderProfileModal() {
+    ensureProfileModalExists();
+    const box = document.getElementById('profile-content');
+    if (!box) return;
+    box.innerHTML = '';
+
+    document.querySelectorAll('.profile-tab').forEach(t => {
+      const isAct = (t.dataset.ptab || 'overview') === activeProfileTab;
+      t.classList.toggle('active', isAct);
+      t.style.background = isAct ? 'linear-gradient(135deg,#0284c7,#2563eb)' : 'rgba(15,23,42,0.08)';
+      t.style.color = isAct ? '#ffffff' : '#1e293b';
+    });
+
+    const rank = getProfileRank(profileState);
+    const xpNeed = profileState.level * 150;
+    const xpPct = Math.min(100, Math.round((profileState.xp / xpNeed) * 100));
+    const winRate = profileState.matches > 0 ? Math.round((profileState.wins / profileState.matches) * 100) : 0;
+    const deaths = Math.max(1, profileState.matches - profileState.wins);
+    const kd = (profileState.totalKills / deaths).toFixed(2);
+    const hsRate = profileState.totalHits > 0 ? Math.round((profileState.totalHeadshots / profileState.totalHits) * 100) : 0;
+    const unlockedCount = PROFILE_ACHIEVEMENTS.filter(a => a.check(profileState)).length;
+
+    if (activeProfileTab === 'overview') {
+      const avatarLetter = (profileState.name || 'P').charAt(0).toUpperCase();
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
+      wrap.innerHTML = `
+        <div style="display:flex; gap:12px; align-items:center; padding:12px; border-radius:14px; background:linear-gradient(135deg,#f8fafc,#eff6ff); border:1px solid rgba(2,132,199,0.2);">
+          <div style="width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:900; flex-shrink:0; box-shadow:0 4px 12px rgba(37,99,235,0.35);">${escHtml(avatarLetter)}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:16px; color:#0f172a;">${escHtml(profileState.name)}</strong>
+              <span style="padding:2px 8px; border-radius:999px; background:#0f172a; color:#facc15; font-size:11px; font-weight:900;">LV.${profileState.level}</span>
+              <span style="padding:2px 8px; border-radius:999px; background:${rank.bg}; color:${rank.fg}; font-size:10px; font-weight:900;">${rank.name}</span>
+            </div>
+            <div style="font-size:11px; color:#475569; margin-top:4px; display:flex; align-items:center; gap:6px;">
+              <span>UID: <strong>${escHtml(profileState.uid)}</strong></span>
+              <button id="btn-copy-uid" style="padding:2px 7px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#334155; font-size:10px; font-weight:800; cursor:pointer;">COPY</button>
+            </div>
+            <div style="margin-top:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:10px; font-weight:800; color:#475569; margin-bottom:3px;">
+                <span>LEVEL PROGRESS</span>
+                <span>${profileState.xp} / ${xpNeed} XP (${xpPct}%)</span>
+              </div>
+              <div style="height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden;">
+                <div style="width:${xpPct}%; height:100%; background:linear-gradient(90deg,#f97316,#facc15); border-radius:999px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+          <div style="padding:10px; border-radius:12px; background:#fffbeb; border:1px solid #fde68a; text-align:center;">
+            <div style="font-size:10px; font-weight:800; color:#92400e;">GOLD</div>
+            <div style="font-size:15px; font-weight:900; color:#b45309;">${profileState.gold.toLocaleString('en-IN')}</div>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:#eff6ff; border:1px solid #bfdbfe; text-align:center;">
+            <div style="font-size:10px; font-weight:800; color:#1e40af;">DIAMONDS</div>
+            <div style="font-size:15px; font-weight:900; color:#0284c7;">${profileState.diamonds.toLocaleString('en-IN')}</div>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:#f0fdf4; border:1px solid #bbf7d0; text-align:center;">
+            <div style="font-size:10px; font-weight:800; color:#166534;">BADGES</div>
+            <div style="font-size:15px; font-weight:900; color:#15803d;">${unlockedCount}/${PROFILE_ACHIEVEMENTS.length}</div>
+          </div>
+        </div>
+
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12); display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:11px; font-weight:900; color:#334155;">EDIT PROFILE</div>
+          <div style="display:flex; gap:6px;">
+            <input id="prof-edit-name" type="text" maxlength="16" value="${escHtml(profileState.name)}" placeholder="Player Name" style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; color:#0f172a; background:#fff;" />
+            <input id="prof-edit-bio" type="text" maxlength="40" value="${escHtml(profileState.bio)}" placeholder="Your Signature / Bio" style="flex:1.4; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; color:#0f172a; background:#fff;" />
+            <button id="btn-save-profile" style="padding:7px 12px; border:none; border-radius:8px; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-weight:800; font-size:11px; cursor:pointer;">SAVE</button>
+          </div>
+        </div>
+      `;
+      box.appendChild(wrap);
+
+      wrap.querySelector('#btn-copy-uid')?.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(profileState.uid).catch(() => {});
+        }
+        setProfileStatus(`UID Copied: ${profileState.uid}`);
+      });
+
+      wrap.querySelector('#btn-save-profile')?.addEventListener('click', () => {
+        const nm = (wrap.querySelector('#prof-edit-name')?.value || '').trim();
+        const bio = (wrap.querySelector('#prof-edit-bio')?.value || '').trim();
+        if (nm) {
+          profileState.name = nm;
+          settings.playerName = nm;
+        }
+        profileState.bio = bio || 'Ready for Booyah!';
+        saveProfileState();
+        syncLobbyProfileUI();
+        renderProfileModal();
+        setProfileStatus('Profile Saved!');
+      });
+    } else if (activeProfileTab === 'stats') {
+      const statCards = [
+        ['MATCHES',      profileState.matches],
+        ['BOOYAH WINS',  profileState.wins],
+        ['WIN RATE',     winRate + '%'],
+        ['TOTAL KILLS',  profileState.totalKills],
+        ['K/D RATIO',    kd],
+        ['BEST KILLS',   profileState.bestKills],
+        ['HEADSHOTS',    `${profileState.totalHeadshots} (${hsRate}%)`],
+        ['TOTAL DAMAGE', profileState.totalDamage.toLocaleString('en-IN')],
+        ['SURVIVE TIME', formatDuration(profileState.totalSurviveSec)]
+      ];
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid; grid-template-columns:repeat(3,1fr); gap:8px;';
+      statCards.forEach(([label, val]) => {
+        const c = document.createElement('div');
+        c.style.cssText = 'padding:10px 8px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12); text-align:center;';
+        c.innerHTML = `<div style="font-size:10px; font-weight:800; color:#64748b; margin-bottom:3px;">${label}</div><div style="font-size:15px; font-weight:900; color:#0f172a;">${val}</div>`;
+        grid.appendChild(c);
+      });
+      box.appendChild(grid);
+    } else if (activeProfileTab === 'badges') {
+      PROFILE_ACHIEVEMENTS.forEach(ach => {
+        const unlocked = ach.check(profileState);
+        const card = document.createElement('div');
+        card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:12px; background:' + (unlocked ? '#f0fdf4' : '#f8fafc') + '; border:1px solid ' + (unlocked ? '#22c55e' : 'rgba(15,23,42,0.12)') + ';';
+        card.innerHTML = `
+          <div>
+            <strong style="font-size:13px; color:#0f172a;">${ach.title}</strong>
+            <div style="font-size:11px; color:#64748b;">${ach.desc}</div>
+          </div>
+          <span style="padding:4px 10px; border-radius:999px; font-size:11px; font-weight:900; background:${unlocked ? '#16a34a' : '#e2e8f0'}; color:${unlocked ? '#fff' : '#475569'};">
+            ${unlocked ? 'UNLOCKED' : ach.prog(profileState)}
+          </span>
+        `;
+        box.appendChild(card);
+      });
+    } else if (activeProfileTab === 'about') {
+      const featHtml = (GAME_ABOUT_INFO.features || [])
+        .map(f => `<li style="margin:3px 0; color:#334155;">${escHtml(f)}</li>`)
+        .join('');
+      const aboutWrap = document.createElement('div');
+      aboutWrap.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
+      aboutWrap.innerHTML = `
+        <div style="padding:12px; border-radius:14px; background:linear-gradient(135deg,#fff7ed,#eff6ff); border:1px solid rgba(249,115,22,0.28); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:15px; color:#0f172a;">${escHtml(GAME_ABOUT_INFO.title)}</strong>
+            <div style="font-size:11px; color:#475569; margin-top:2px;">${escHtml(GAME_ABOUT_INFO.build)} • By <strong>${escHtml(GAME_ABOUT_INFO.developer)}</strong></div>
+          </div>
+          <span style="padding:4px 10px; border-radius:999px; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-size:12px; font-weight:900;">${escHtml(GAME_ABOUT_INFO.version)}</span>
+        </div>
+
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12);">
+          <div style="font-size:11px; font-weight:900; color:#0f172a; margin-bottom:4px;">ABOUT THIS GAME</div>
+          <p style="margin:0; font-size:12px; line-height:1.5; color:#334155;">${escHtml(GAME_ABOUT_INFO.description)}</p>
+        </div>
+
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12);">
+          <div style="font-size:11px; font-weight:900; color:#0f172a; margin-bottom:4px;">KEY FEATURES</div>
+          <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.45;">${featHtml}</ul>
+        </div>
+
+        <div style="padding:10px 12px; border-radius:12px; background:#f0fdf4; border:1px solid #bbf7d0;">
+          <div style="font-size:11px; font-weight:900; color:#166534; margin-bottom:3px;">WHAT'S NEW</div>
+          <div style="font-size:12px; color:#14532d; line-height:1.45;">${escHtml(GAME_ABOUT_INFO.whatsNew)}</div>
+        </div>
+
+        <div style="padding:8px 12px; border-radius:10px; background:#f1f5f9; font-size:11px; color:#475569;">
+          <strong>MAP:</strong> ${escHtml(GAME_ABOUT_INFO.mapInfo)}
+        </div>
+      `;
+      box.appendChild(aboutWrap);
+    }
+  }
+
+  function openProfileModal() {
+    const modal = ensureProfileModalExists();
+    stopAllFiring();
+    renderProfileModal();
+    modal.style.display = 'flex';
+  }
+
+  function closeProfileModal() {
+    const modal = document.getElementById('profile-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function setupLobbyProfileButton() {
+    const settingsBtn = document.getElementById('lobby-settings-btn');
+    let profBtn = document.getElementById('lobby-profile-btn');
+    if (!profBtn && settingsBtn && settingsBtn.parentElement) {
+      profBtn = document.createElement('button');
+      profBtn.id = 'lobby-profile-btn';
+      profBtn.title = 'Profile & Progress';
+      profBtn.className = settingsBtn.className || 'glass-white';
+      profBtn.style.cssText = 'width:42px; height:42px; border-radius:14px; border:1px solid rgba(255,255,255,0.75); background:rgba(255,255,255,0.86); color:#0f172a; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; position:relative; z-index:999; box-shadow:0 4px 14px rgba(15,23,42,0.14); flex-shrink:0;';
+      profBtn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>';
+      settingsBtn.parentElement.insertBefore(profBtn, settingsBtn);
+    }
+    if (profBtn) {
+      profBtn.style.pointerEvents = 'auto';
+      bindTap(profBtn, openProfileModal);
+    }
+
+    // Also allow tapping the top-right Player Name / Level card directly to open Profile (never intercepting Settings/Profile icons)
+    const nodes = findLobbyProfileNodes();
+    if (nodes && nodes.card && (!settingsBtn || !nodes.card.contains(settingsBtn))) {
+      nodes.card.style.cursor = 'pointer';
+      nodes.card.style.pointerEvents = 'auto';
+      bindTap(nodes.card, openProfileModal);
+    }
+  }
+  setupLobbyProfileButton();
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#close-profile-btn')) { closeProfileModal(); return; }
+    const pTab = e.target.closest('.profile-tab');
+    if (pTab) {
+      activeProfileTab = pTab.dataset.ptab || 'overview';
+      renderProfileModal();
+      return;
+    }
+    if (e.target && e.target.id === 'profile-modal') {
+      closeProfileModal();
+    }
+  });
 
   /* =========================================================================
      BOOT SEQUENCE
      ========================================================================= */
   loadSavedHudLayout();
+  syncLobbyProfileUI();
+  syncSettingsUI();
   applyGraphics();
   requestAnimationFrame(animate);
 
