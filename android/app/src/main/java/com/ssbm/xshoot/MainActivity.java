@@ -12,11 +12,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -24,7 +24,6 @@ import androidx.webkit.WebViewClientCompat;
 public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
-    private long lastBackPressTime = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -78,13 +77,16 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                long now = System.currentTimeMillis();
-                if (now - lastBackPressTime < 2000L) {
-                    finish();
-                } else {
-                    lastBackPressTime = now;
-                    Toast.makeText(MainActivity.this, "Press back again to exit XShoot", Toast.LENGTH_SHORT).show();
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Exit XShoot?")
+                        .setMessage("Are you sure you want to exit the game?")
+                        .setCancelable(true)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Exit", (dialog, which) -> finish())
+                        .show();
             }
         });
 
