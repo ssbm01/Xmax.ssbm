@@ -1,0 +1,158 @@
+name: Build XShoot Offline APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Copy game files & bundle offline Three.js
+        run: |
+          mkdir -p android/app/src/main/assets/libs
+          python3 - << 'PY'
+          import os, re, shutil, urllib.request
+
+          src_root = '.'
+          dst_assets = 'android/app/src/main/assets'
+          exclude = {'.git', '.github', 'android', 'version.json', 'README.md', 'logo.png'}
+
+          for item in os.listdir(src_root):
+              if item in exclude:
+                  continue
+              s = os.path.join(src_root, item)
+              d = os.path.join(dst_assets, item)
+              if os.path.isdir(s):
+                  if os.path.exists(d):
+                      shutil.rmtree(d)
+                  shutil.copytree(s, d)
+              else:
+                  shutil.copy2(s, d)
+
+          index_path = os.path.join(dst_assets, 'index.html')
+          if os.path.exists(index_path):
+              with open(index_path, 'r', encoding='utf-8') as f:
+                  html = f.read()
+
+              def cache_script(match):
+                  full_tag = match.group(0)
+                  url = match.group(1)
+                  fname = url.split('?')[0].split('/')[-1] or 'lib.js'
+                  if not fname.endswith('.js'):
+                      fname += '.js'
+                  local_file = os.path.join(dst_assets, 'libs', fname)
+                  try:
+                      req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                      with urllib.request.urlopen(req, timeout=20) as resp:
+                          data = resp.read()
+                      with open(local_file, 'wb') as lf:
+                          lf.write(data)
+                      print(f"Bundled offline: {url} -> ./libs/{fname}")
+                      return full_tag.replace(url, f"./libs/{fname}")
+                  except Exception as e:
+                      print(f"Skipped {url}: {e}")
+                      return full_tag
+
+              html = re.sub(r'<script[^>]+src=["\'](https?://[^"\']+)["\'][^>]*>', cache_script, html, flags=re.I)
+              with open(index_path, 'w', encoding='utf-8') as f:
+                  f.write(html)
+          PY
+
+      - name: Prepare App Icon (uses logo.png automatically when uploaded)
+        run: |
+          python3 -m pip install -q pillow
+          python3 - << 'PY'
+          import os
+          from PIL import Image, ImageDraw
+
+          sizes = {
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192,
+          }
+
+          has_logo = os.path.exists('logo.png')
+          for folder, px in sizes.items():
+              out_dir = f'android/app/src/main/res/{folder}'
+              os.makedirs(out_dir, exist_ok=True)
+              out_file = f'{out_dir}/ic_launcher.png'
+              if has_logo:
+                  img = Image.open('logo.png').convert('RGBA')
+                  img = img.resize((px, px), Image.Resampling.LANCZOS)
+                  img.save(out_file, 'PNG')
+              else:
+                  img = Image.new('RGBA', (px, px), (15, 23, 42, 255))
+                  draw = ImageDraw.Draw(img)
+                  pad = max(2, px // 16)
+                  draw.rounded_rectangle([pad, pad, px - pad, px - pad], radius=px // 5, fill=(234, 88, 12, 255))
+                  c = px // 2
+                  r = px // 4
+                  w = max(2, px // 18)
+                  draw.ellipse([c - r, c - r, c + r, c + r], outline=(255, 255, 255, 255), width=w)
+                  draw.line([c - r - w, c, c + r + w, c], fill=(255, 255, 255, 255), width=w)
+                  draw.line([c, c - r - w, c, c + r + w], fill=(255, 255, 255, 255), width=w)
+                  img.save(out_file, 'PNG')
+          print("Icons ready. Custom logo.png used:", has_logo)
+          PY
+
+      - name: Decode permanent signing keystore
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ runner.temp }}/xshoot.jks"
+
+      - name: Build XShoot Release APK
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_BASE64 != '' && format('{0}/xshoot.jks', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle wrapper
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare XShoot.apk
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK_PATH" XShoot.apk
+
+      - name: Upload XShoot.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XShoot-APK
+          path: XShoot.apk
+
+      - name: Publish Release for Auto-Update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: XShoot v1.0.${{ github.run_number }}
+          make_latest: true
+          files: XShoot.apk
