@@ -3,100 +3,160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>XSHOOT — Admin Dashboard</title>
+  <title>XSHOOT — Admin Control Center</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
     body {
       min-height: 100vh;
-      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #fff7ed 100%);
+      background: radial-gradient(circle at top left, #e0f2fe 0%, #f8fafc 46%, #fff7ed 100%);
       color: #0f172a;
-      padding: 14px;
+      padding: 12px;
+      padding-bottom: 42px;
     }
     .glass {
-      background: rgba(255, 255, 255, 0.82);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
       border-radius: 18px;
     }
-    /* Login Screen */
-    #login-view {
-      min-height: calc(100vh - 28px);
-      display: flex; align-items: center; justify-content: center;
-    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeUp 0.24s ease; }
+
+    /* Login */
+    #login-view { min-height: calc(100vh - 24px); display: flex; align-items: center; justify-content: center; }
     .login-card { width: min(94vw, 380px); padding: 26px 22px; text-align: center; }
-    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; margin-bottom: 4px; }
+    .brand { font-size: 24px; font-weight: 900; letter-spacing: 0.8px; margin-bottom: 4px; }
     .brand span { color: #f97316; }
     .sub { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 18px; }
-    input, textarea {
-      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1.5px solid #cbd5e1;
-      background: rgba(255,255,255,0.92); color: #0f172a; font-size: 13px; font-weight: 700;
+
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1.5px solid #cbd5e1;
+      background: rgba(255,255,255,0.95); color: #0f172a; font-size: 13px; font-weight: 700;
       margin-bottom: 10px; outline: none; transition: border-color 0.15s;
     }
-    input:focus, textarea:focus { border-color: #f97316; }
+    input:focus, textarea:focus, select:focus { border-color: #f97316; }
+    label.flbl { display: block; font-size: 10px; font-weight: 900; color: #64748b; margin-bottom: 4px; letter-spacing: 0.5px; text-transform: uppercase; }
+
     .btn {
-      padding: 10px 16px; border: none; border-radius: 11px; font-size: 12px; font-weight: 900;
-      cursor: pointer; transition: transform 0.12s, opacity 0.15s;
+      padding: 9px 14px; border: none; border-radius: 11px; font-size: 12px; font-weight: 900;
+      cursor: pointer; transition: transform 0.12s, opacity 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     }
     .btn:active { transform: scale(0.96); }
+    .btn-sm { padding: 6px 11px; font-size: 11px; border-radius: 9px; }
     .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; }
-    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-blue { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fde047; }
     .btn-danger { background: #ef4444; color: #fff; }
     .btn-success { background: #16a34a; color: #fff; }
+    .btn-warn { background: #f59e0b; color: #0f172a; }
     .btn-ghost { background: #e2e8f0; color: #0f172a; }
     #login-err { color: #dc2626; font-size: 12px; font-weight: 800; margin-top: 8px; min-height: 18px; }
 
     /* Dashboard */
-    #dash-view { display: none; max-width: 960px; margin: 0 auto; }
+    #dash-view { display: none; max-width: 980px; margin: 0 auto; }
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
       padding: 12px 16px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
     }
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 12px;
     }
-    .stat-card { padding: 14px; text-align: center; }
-    .stat-card small { display: block; font-size: 10px; font-weight: 900; color: #64748b; letter-spacing: 0.6px; }
-    .stat-card strong { font-size: 24px; font-weight: 900; color: #0f172a; }
+    @media (max-width: 560px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card { padding: 12px 10px; text-align: center; }
+    .stat-card small { display: block; font-size: 9px; font-weight: 900; color: #64748b; letter-spacing: 0.6px; }
+    .stat-card strong { font-size: 23px; font-weight: 900; color: #0f172a; }
     .stat-card.online strong { color: #16a34a; }
+    .stat-card.inmatch strong { color: #ea580c; }
 
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px; }
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    .tabs::-webkit-scrollbar { height: 0; }
     .tab-btn {
-      padding: 9px 16px; border: none; border-radius: 12px; background: rgba(255,255,255,0.72);
-      color: #475569; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+      padding: 9px 14px; border: 1px solid rgba(15,23,42,0.08); border-radius: 12px;
+      background: rgba(255,255,255,0.78); color: #475569; font-size: 11px; font-weight: 900;
+      cursor: pointer; white-space: nowrap; transition: all 0.16s;
     }
-    .tab-btn.active { background: #0f172a; color: #fde047; }
+    .tab-btn.active { background: #0f172a; color: #fde047; border-color: #0f172a; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 4px; box-shadow: 0 0 8px #22c55e; }
 
-    .pane { display: none; padding: 16px; }
-    .pane.active { display: block; }
+    .pane { display: none; padding: 15px; }
+    .pane.active { display: block; animation: fadeUp 0.2s ease; }
 
-    .player-list { display: flex; flex-direction: column; gap: 10px; }
-    .player-row {
-      padding: 12px 14px; border-radius: 14px; background: rgba(248,250,252,0.9);
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .fchip {
+      padding: 5px 11px; border-radius: 99px; border: 1px solid #cbd5e1;
+      background: #fff; color: #475569; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .fchip.active { background: #f97316; color: #fff; border-color: #f97316; }
+
+    .list-col { display: flex; flex-direction: column; gap: 10px; }
+    .item-card {
+      padding: 12px 14px; border-radius: 14px; background: rgba(248,250,252,0.92);
       border: 1px solid #e2e8f0; display: flex; justify-content: space-between;
       align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .p-meta { flex: 1; min-width: 190px; }
-    .p-name { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .item-card.live-match { border-left: 4px solid #f97316; background: #fffbf5; }
+    .item-card.live-lobby { border-left: 4px solid #22c55e; }
+    .p-meta { flex: 1; min-width: 200px; }
+    .p-name { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .badge { padding: 2px 7px; border-radius: 99px; font-size: 9px; font-weight: 900; }
+    .b-uid { background: #e0f2fe; color: #0369a1; }
+    .b-lv { background: #0f172a; color: #fde047; }
     .b-online { background: #dcfce7; color: #15803d; }
+    .b-match { background: #ffedd5; color: #c2410c; }
     .b-ban { background: #fee2e2; color: #b91c1c; }
-    .p-sub { font-size: 11px; color: #64748b; font-weight: 700; margin-top: 3px; }
+    .b-pause { background: #fef3c7; color: #b45309; }
+    .p-sub { font-size: 11px; color: #475569; font-weight: 700; margin-top: 4px; line-height: 1.45; }
     .p-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-    .code-row {
-      padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-      margin-top: 8px;
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+    .switch-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 13px; background: #f8fafc; border: 1px solid #e2e8f0;
+      margin-bottom: 10px;
     }
+    .switch-row strong { font-size: 13px; display: block; }
+    .switch-row small { font-size: 11px; color: #64748b; font-weight: 600; }
+    .toggle-pill {
+      padding: 7px 14px; border-radius: 99px; border: none; font-size: 11px; font-weight: 900;
+      cursor: pointer; min-width: 68px;
+    }
+    .toggle-pill.on { background: #16a34a; color: #fff; }
+    .toggle-pill.off { background: #cbd5e1; color: #334155; }
+    .toggle-pill.danger-on { background: #ef4444; color: #fff; }
+
+    /* Custom In-App Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      width: min(94vw, 430px); max-height: 88vh; overflow-y: auto;
+      padding: 18px; border-radius: 20px; background: rgba(255,255,255,0.97);
+      box-shadow: 0 24px 60px rgba(15,23,42,0.35); animation: fadeUp 0.18s ease;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { font-size: 16px; font-weight: 900; }
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sub-tab {
+      flex: 1; padding: 8px; border: none; border-radius: 10px; font-size: 11px; font-weight: 900;
+      background: #e2e8f0; color: #334155; cursor: pointer;
+    }
+    .sub-tab.active { background: #0f172a; color: #fde047; }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset-chip {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+
     #toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #fde047; padding: 9px 18px; border-radius: 99px;
-      font-size: 12px; font-weight: 900; display: none; z-index: 999;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+      background: #0f172a; color: #fde047; padding: 10px 18px; border-radius: 99px;
+      font-size: 12px; font-weight: 900; display: none; z-index: 9999;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.32); white-space: nowrap;
     }
   </style>
 </head>
@@ -104,9 +164,9 @@
 
   <!-- 1. ADMIN LOGIN -->
   <div id="login-view">
-    <div class="glass login-card">
+    <div class="glass login-card fade-in">
       <div class="brand">X<span>SHOOT</span> ADMIN</div>
-      <div class="sub">SSBM Realtime Control Panel</div>
+      <div class="sub">SSBM Realtime Control Center v2</div>
       <input id="adm-email" type="email" placeholder="Admin Email" autocomplete="email" />
       <input id="adm-pass" type="password" placeholder="Admin Password" autocomplete="current-password" />
       <button id="btn-login" class="btn btn-primary" style="width:100%;">SIGN IN</button>
@@ -115,56 +175,205 @@
   </div>
 
   <!-- 2. ADMIN DASHBOARD -->
-  <div id="dash-view">
+  <div id="dash-view" class="fade-in">
     <div class="glass topbar">
       <div>
         <div class="brand" style="font-size:18px;margin:0;">X<span>SHOOT</span> ADMIN</div>
         <small id="adm-email-lbl" style="font-size:11px;color:#64748b;font-weight:700;"></small>
       </div>
-      <button id="btn-logout" class="btn btn-ghost">LOGOUT</button>
+      <button id="btn-logout" class="btn btn-ghost btn-sm">LOGOUT</button>
     </div>
 
     <div class="stats-grid">
       <div class="glass stat-card"><small>TOTAL PLAYERS</small><strong id="st-total">0</strong></div>
       <div class="glass stat-card online"><small>ONLINE NOW</small><strong id="st-online">0</strong></div>
+      <div class="glass stat-card inmatch"><small>IN MATCH</small><strong id="st-inmatch">0</strong></div>
       <div class="glass stat-card"><small>BANNED</small><strong id="st-banned">0</strong></div>
-      <div class="glass stat-card"><small>REDEEM CODES</small><strong id="st-codes">0</strong></div>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="players">PLAYERS</button>
-      <button class="tab-btn" data-tab="notices">LIVE NOTICE</button>
-      <button class="tab-btn" data-tab="codes">REDEEM CODES</button>
+      <button class="tab-btn active" data-tab="live"><span class="live-dot"></span>LIVE NOW</button>
+      <button class="tab-btn" data-tab="players">PLAYERS</button>
+      <button class="tab-btn" data-tab="config">CONFIG</button>
+      <button class="tab-btn" data-tab="notices">NOTICE</button>
+      <button class="tab-btn" data-tab="codes">CODES</button>
+      <button class="tab-btn" data-tab="logs">LOGS</button>
     </div>
 
-    <!-- PANE: PLAYERS -->
-    <div id="pane-players" class="glass pane active">
-      <input id="player-search" type="text" placeholder="Search player by Name or UID..." />
-      <div id="player-list" class="player-list"></div>
+    <!-- TAB 1: LIVE NOW (Only Currently Online Players!) -->
+    <div id="pane-live" class="glass pane active">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <h3 style="font-size:15px;">Live Active Players</h3>
+        <span id="live-summary" style="font-size:11px;font-weight:800;color:#16a34a;">0 online</span>
+      </div>
+      <div id="live-list" class="list-col"></div>
     </div>
 
-    <!-- PANE: LIVE NOTICE -->
+    <!-- TAB 2: PLAYERS -->
+    <div id="pane-players" class="glass pane">
+      <input id="player-search" type="text" placeholder="Search by Name, Serial UID (00001) or Firebase UID..." />
+      <div class="filter-bar">
+        <button class="fchip active" data-filter="all">All</button>
+        <button class="fchip" data-filter="online">Online</button>
+        <button class="fchip" data-filter="banned">Banned</button>
+      </div>
+      <div id="player-list" class="list-col"></div>
+    </div>
+
+    <!-- TAB 3: LIVE CONFIG & MAINTENANCE -->
+    <div id="pane-config" class="glass pane">
+      <h3 style="margin-bottom:12px;font-size:15px;">Game Server & Update Control</h3>
+
+      <div class="switch-row">
+        <div>
+          <strong>Maintenance Mode</strong>
+          <small>Blocks players with maintenance screen immediately</small>
+        </div>
+        <button id="btn-toggle-maint" class="toggle-pill off">OFF</button>
+      </div>
+      <label class="flbl">Maintenance Message</label>
+      <input id="cfg-maint-msg" type="text" placeholder="Server under maintenance. Back in 10 mins!" />
+
+      <div class="form-grid">
+        <div>
+          <label class="flbl">Latest Version</label>
+          <input id="cfg-ver" type="text" placeholder="1.0.12" />
+        </div>
+        <div>
+          <label class="flbl">Force Update</label>
+          <select id="cfg-force">
+            <option value="false">Optional (Later allowed)</option>
+            <option value="true">Force (Must Update)</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="flbl">APK Download Link</label>
+      <input id="cfg-apk" type="url" placeholder="https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk" />
+
+      <label class="flbl">Update Notes / Changelog</label>
+      <textarea id="cfg-notes" rows="2" placeholder="New map, bug fixes, smoother FPS..."></textarea>
+
+      <button id="btn-cfg-save" class="btn btn-primary" style="width:100%;">SAVE LIVE CONFIG</button>
+    </div>
+
+    <!-- TAB 4: LIVE NOTICE -->
     <div id="pane-notices" class="glass pane">
       <h3 style="margin-bottom:10px;font-size:15px;">Broadcast Global Notice</h3>
-      <input id="not-title" type="text" placeholder="Title (e.g. UPDATE / EVENT)" />
-      <textarea id="not-msg" rows="3" placeholder="Message shown live to all players..."></textarea>
+      <div class="form-grid">
+        <div>
+          <label class="flbl">Title</label>
+          <input id="not-title" type="text" placeholder="NOTICE / EVENT" />
+        </div>
+        <div>
+          <label class="flbl">Banner Style</label>
+          <select id="not-style">
+            <option value="normal">Gold (Normal)</option>
+            <option value="event">Purple (Event)</option>
+            <option value="urgent">Red (Urgent)</option>
+          </select>
+        </div>
+      </div>
+      <label class="flbl">Message</label>
+      <textarea id="not-msg" rows="3" placeholder="Message shown live to all online players..."></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="btn-not-send" class="btn btn-primary">PUBLISH NOTICE</button>
         <button id="btn-not-clear" class="btn btn-danger">CLEAR NOTICE</button>
       </div>
     </div>
 
-    <!-- PANE: REDEEM CODES -->
+    <!-- TAB 5: REDEEM CODES -->
     <div id="pane-codes" class="glass pane">
       <h3 style="margin-bottom:10px;font-size:15px;">Create Redeem Code</h3>
       <div class="form-grid">
-        <input id="rc-code" type="text" placeholder="CODE (e.g. SSBM500)" style="text-transform:uppercase;" />
-        <input id="rc-gold" type="number" placeholder="Gold (e.g. 500)" value="500" />
-        <input id="rc-dia" type="number" placeholder="Diamonds (e.g. 50)" value="50" />
-        <input id="rc-max" type="number" placeholder="Max Uses" value="100" />
+        <div><label class="flbl">Code Name</label><input id="rc-code" type="text" placeholder="SSBM500" style="text-transform:uppercase;" /></div>
+        <div><label class="flbl">Gold</label><input id="rc-gold" type="number" value="500" /></div>
+        <div><label class="flbl">Diamonds</label><input id="rc-dia" type="number" value="50" /></div>
+        <div><label class="flbl">Max Uses</label><input id="rc-max" type="number" value="100" /></div>
       </div>
       <button id="btn-rc-create" class="btn btn-primary">CREATE CODE</button>
-      <div id="codes-list" style="margin-top:12px;"></div>
+      <div id="codes-list" class="list-col" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TAB 6: ACTIVITY LOGS -->
+    <div id="pane-logs" class="glass pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:15px;">Admin Activity History</h3>
+        <button id="btn-clear-logs" class="btn btn-ghost btn-sm">CLEAR LOGS</button>
+      </div>
+      <div id="logs-list" class="list-col"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT / GIFT PLAYER -->
+  <div id="player-modal" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="pm-title">Manage Player</h3>
+        <button class="btn btn-ghost btn-sm" id="pm-close">X</button>
+      </div>
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-pmtab="gift">SEND GIFT (+)</button>
+        <button class="sub-tab" data-pmtab="edit">DIRECT EDIT</button>
+      </div>
+
+      <!-- Sub-pane: Gift -->
+      <div id="pm-pane-gift">
+        <div class="preset-row">
+          <button class="preset-chip" data-g="500" data-d="25">+500G / 25D</button>
+          <button class="preset-chip" data-g="2000" data-d="100">+2000G / 100D</button>
+          <button class="preset-chip" data-g="0" data-d="500">+500 Dia</button>
+        </div>
+        <div class="form-grid">
+          <div><label class="flbl">Add Gold</label><input id="pm-gift-gold" type="number" value="500" /></div>
+          <div><label class="flbl">Add Diamonds</label><input id="pm-gift-dia" type="number" value="50" /></div>
+        </div>
+        <label class="flbl">Gift Note (Optional)</label>
+        <input id="pm-gift-note" type="text" placeholder="e.g. Tournament Reward" />
+        <button id="pm-send-gift" class="btn btn-primary" style="width:100%;">SEND GIFT NOW</button>
+      </div>
+
+      <!-- Sub-pane: Direct Edit -->
+      <div id="pm-pane-edit" style="display:none;">
+        <label class="flbl">Player Name</label>
+        <input id="pm-edit-name" type="text" maxlength="16" />
+        <div class="form-grid">
+          <div><label class="flbl">Set Gold</label><input id="pm-edit-gold" type="number" /></div>
+          <div><label class="flbl">Set Diamonds</label><input id="pm-edit-dia" type="number" /></div>
+          <div><label class="flbl">Set Level</label><input id="pm-edit-lv" type="number" /></div>
+          <div><label class="flbl">Set XP</label><input id="pm-edit-xp" type="number" /></div>
+        </div>
+        <button id="pm-save-edit" class="btn btn-blue" style="width:100%;">APPLY CHANGES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BAN PLAYER -->
+  <div id="ban-modal" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="bm-title" style="color:#dc2626;">Ban Player</h3>
+        <button class="btn btn-ghost btn-sm" id="bm-close">X</button>
+      </div>
+      <div class="preset-row">
+        <button class="preset-chip bm-preset">Cheating / Hack Detected</button>
+        <button class="preset-chip bm-preset">Abusive Name / Behavior</button>
+        <button class="preset-chip bm-preset">Bug Exploitation</button>
+      </div>
+      <label class="flbl">Ban Reason</label>
+      <input id="bm-reason" type="text" value="Violation of fair play rules" />
+      <button id="bm-confirm" class="btn btn-danger" style="width:100%;">CONFIRM BAN</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CODE CLAIMERS -->
+  <div id="claims-modal" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="cm-title">Claimed Players</h3>
+        <button class="btn btn-ghost btn-sm" id="cm-close">X</button>
+      </div>
+      <div id="cm-list" class="list-col"></div>
     </div>
   </div>
 
@@ -173,7 +382,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getDatabase, ref, set, push, remove, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, update, push, remove, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const ADMIN_UID = "rxNK0UAvb3PoToAnULDwp5YtxX33";
     const firebaseConfig = {
@@ -190,26 +399,59 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    let playersMap = {}, onlineMap = {}, bansMap = {}, codesMap = {};
+    let playersMap = {}, onlineMap = {}, bansMap = {}, codesMap = {}, logsMap = {}, configObj = {};
+    let activePlayerFilter = "all";
+    let modalTargetUid = null;
+    let maintState = false;
 
     function toast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2200);
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { t.style.display = "none"; }, 2400);
     }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    // Tabs
+    function timeAgo(ts) {
+      if (!ts) return "Never";
+      const diff = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
+      if (diff < 60) return "Just now";
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return `${Math.floor(diff / 86400)}d ago`;
+    }
+
+    function addLog(action, detail) {
+      push(ref(db, "logs"), { action, detail, at: serverTimestamp() }).catch(() => {});
+    }
+
+    function displayId(uid, p) {
+      if (p && p.playerNo) return `#${p.playerNo}`;
+      if (p && p.gameUid && String(p.gameUid).length <= 8) return `#${p.gameUid}`;
+      return `#${uid.slice(0, 6)}`;
+    }
+
+    // Navigation Tabs
     document.querySelectorAll(".tab-btn").forEach(b => {
       b.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
         document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
         b.classList.add("active");
         document.getElementById("pane-" + b.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Player Filter Chips
+    document.querySelectorAll(".fchip").forEach(c => {
+      c.addEventListener("click", () => {
+        document.querySelectorAll(".fchip").forEach(x => x.classList.remove("active"));
+        c.classList.add("active");
+        activePlayerFilter = c.dataset.filter || "all";
+        renderPlayers();
       });
     });
 
@@ -225,27 +467,84 @@
           await signOut(auth);
           err.textContent = "Access denied: Not an Admin UID.";
         }
-      } catch (e) {
+      } catch {
         err.textContent = "Invalid email or password.";
       }
     });
     document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
 
+    /* ==================== RENDER: LIVE NOW ==================== */
+    function renderLive() {
+      const box = document.getElementById("live-list");
+      const uids = Object.keys(onlineMap);
+      let inMatchCount = 0;
+      uids.forEach(u => { if ((onlineMap[u]?.status || "") === "IN MATCH") inMatchCount++; });
+
+      document.getElementById("st-online").textContent = uids.length;
+      document.getElementById("st-inmatch").textContent = inMatchCount;
+      document.getElementById("live-summary").textContent = `${uids.length} online • ${inMatchCount} playing`;
+
+      if (!uids.length) {
+        box.innerHTML = `<div style="text-align:center;color:#64748b;font-weight:700;padding:24px;">No players are online right now.</div>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      uids.sort((a, b) => ((onlineMap[b]?.status === "IN MATCH") ? 1 : 0) - ((onlineMap[a]?.status === "IN MATCH") ? 1 : 0));
+
+      uids.forEach(uid => {
+        const o = onlineMap[uid] || {};
+        const p = playersMap[uid] || {};
+        const isMatch = o.status === "IN MATCH";
+        const row = document.createElement("div");
+        row.className = "item-card " + (isMatch ? "live-match" : "live-lobby");
+        row.innerHTML = `
+          <div class="p-meta">
+            <div class="p-name">
+              <span class="badge b-uid">${esc(displayId(uid, p))}</span>
+              ${esc(o.name || p.name || "PRO_PLAYER")}
+              <span class="badge b-lv">LV.${o.level || p.level || 1}</span>
+              <span class="badge ${isMatch ? 'b-match' : 'b-online'}">${esc(o.status || "IN LOBBY")}</span>
+            </div>
+            <div class="p-sub">
+              Mode: <strong>${esc(o.mode || "CLASSIC BR")}</strong> • Map: <strong>${esc(o.map || "LS • BERMUDA")}</strong>
+              ${isMatch ? `<br/>${esc(o.hp || "HP 200/200")} • Kills: <strong>${o.kills || 0}</strong> • Alive: <strong>${o.alive || 0}</strong> • Gun: <strong>${esc(o.weapon || "FIST")}</strong>` : ""}
+            </div>
+          </div>
+          <div class="p-actions">
+            <button class="btn btn-primary btn-sm btn-live-manage">MANAGE</button>
+          </div>
+        `;
+        row.querySelector(".btn-live-manage").addEventListener("click", () => openPlayerModal(uid));
+        box.appendChild(row);
+      });
+    }
+
+    /* ==================== RENDER: PLAYERS ==================== */
     function renderPlayers() {
       const q = (document.getElementById("player-search").value || "").trim().toLowerCase();
       const list = document.getElementById("player-list");
       const uids = Object.keys(playersMap);
       document.getElementById("st-total").textContent = uids.length;
-      document.getElementById("st-online").textContent = Object.keys(onlineMap).length;
       document.getElementById("st-banned").textContent = Object.keys(bansMap).length;
 
       const filtered = uids.filter(uid => {
         const p = playersMap[uid] || {};
-        return !q || (p.name || "").toLowerCase().includes(q) || uid.toLowerCase().includes(q) || String(p.gameUid || "").includes(q);
+        if (activePlayerFilter === "online" && !onlineMap[uid]) return false;
+        if (activePlayerFilter === "banned" && !bansMap[uid]) return false;
+        if (!q) return true;
+        return (
+          (p.name || "").toLowerCase().includes(q) ||
+          String(p.playerNo || "").toLowerCase().includes(q) ||
+          String(p.gameUid || "").toLowerCase().includes(q) ||
+          uid.toLowerCase().includes(q)
+        );
       });
 
+      filtered.sort((a, b) => (Number(playersMap[a]?.playerNo) || 999999) - (Number(playersMap[b]?.playerNo) || 999999));
+
       if (!filtered.length) {
-        list.innerHTML = `<div style="text-align:center;color:#64748b;font-weight:700;padding:18px;">No players found yet.</div>`;
+        list.innerHTML = `<div style="text-align:center;color:#64748b;font-weight:700;padding:20px;">No players match this filter.</div>`;
         return;
       }
 
@@ -253,86 +552,225 @@
       filtered.forEach(uid => {
         const p = playersMap[uid] || {};
         const isOnline = !!onlineMap[uid];
+        const isMatch = onlineMap[uid]?.status === "IN MATCH";
         const isBanned = !!bansMap[uid];
         const row = document.createElement("div");
-        row.className = "player-row";
+        row.className = "item-card";
         row.innerHTML = `
           <div class="p-meta">
             <div class="p-name">
+              <span class="badge b-uid">${esc(displayId(uid, p))}</span>
               ${esc(p.name || "PRO_PLAYER")}
-              <span class="badge" style="background:#0f172a;color:#fde047;">LV.${p.level || 1}</span>
-              ${isOnline ? '<span class="badge b-online">ONLINE</span>' : ''}
+              <span class="badge b-lv">LV.${p.level || 1}</span>
+              ${isOnline ? `<span class="badge ${isMatch ? 'b-match' : 'b-online'}">${isMatch ? 'PLAYING' : 'ONLINE'}</span>` : ''}
               ${isBanned ? '<span class="badge b-ban">BANNED</span>' : ''}
             </div>
-            <div class="p-sub">Gold: ${p.gold || 0} • Dia: ${p.diamonds || 0} • Kills: ${p.totalKills || 0} • Wins: ${p.wins || 0}</div>
-            <div class="p-sub" style="font-size:10px;opacity:0.75;">UID: ${esc(uid)}</div>
+            <div class="p-sub">Gold: <strong>${p.gold || 0}</strong> • Dia: <strong>${p.diamonds || 0}</strong> • Kills: ${p.totalKills || 0} • Wins: ${p.wins || 0} • Seen: ${timeAgo(p.lastSeen)}</div>
+            ${isBanned ? `<div class="p-sub" style="color:#dc2626;">Reason: ${esc(bansMap[uid].reason || "Banned")}</div>` : ""}
           </div>
           <div class="p-actions">
-            <button class="btn btn-primary btn-gift">GIFT</button>
-            <button class="btn ${isBanned ? 'btn-success' : 'btn-danger'} btn-ban">${isBanned ? 'UNBAN' : 'BAN'}</button>
+            <button class="btn btn-primary btn-sm btn-manage">GIFT / EDIT</button>
+            <button class="btn ${isBanned ? 'btn-success' : 'btn-danger'} btn-sm btn-ban">${isBanned ? 'UNBAN' : 'BAN'}</button>
           </div>
         `;
-        row.querySelector(".btn-gift").addEventListener("click", async () => {
-          const g = Number(prompt(`Send Gold to ${p.name || "Player"}:`, "500") || 0);
-          const d = Number(prompt(`Send Diamonds to ${p.name || "Player"}:`, "50") || 0);
-          if (g <= 0 && d <= 0) return;
-          await push(ref(db, `mailbox/${uid}`), { gold: Math.max(0, g), diamonds: Math.max(0, d), claimed: false, sentAt: serverTimestamp() });
-          toast(`Gift sent to ${p.name || "Player"}!`);
-        });
+        row.querySelector(".btn-manage").addEventListener("click", () => openPlayerModal(uid));
         row.querySelector(".btn-ban").addEventListener("click", async () => {
           if (isBanned) {
             await remove(ref(db, `bans/${uid}`));
+            addLog("UNBAN", `Unbanned ${displayId(uid, p)} (${p.name || "Player"})`);
             toast("Player unbanned.");
           } else {
-            const reason = prompt("Ban reason:", "Violation of fair play rules");
-            if (reason === null) return;
-            await set(ref(db, `bans/${uid}`), { reason: reason || "Banned by Admin", at: serverTimestamp() });
-            toast("Player banned.");
+            openBanModal(uid);
           }
         });
         list.appendChild(row);
       });
     }
-
     document.getElementById("player-search").addEventListener("input", renderPlayers);
 
-    // Notices
+    /* ==================== MODAL: GIFT & DIRECT EDIT ==================== */
+    const playerModal = document.getElementById("player-modal");
+    function openPlayerModal(uid) {
+      modalTargetUid = uid;
+      const p = playersMap[uid] || {};
+      document.getElementById("pm-title").textContent = `${displayId(uid, p)} • ${p.name || "PRO_PLAYER"}`;
+      document.getElementById("pm-gift-gold").value = "500";
+      document.getElementById("pm-gift-dia").value = "50";
+      document.getElementById("pm-gift-note").value = "";
+      document.getElementById("pm-edit-name").value = p.name || "PRO_PLAYER";
+      document.getElementById("pm-edit-gold").value = Number(p.gold) || 0;
+      document.getElementById("pm-edit-dia").value = Number(p.diamonds) || 0;
+      document.getElementById("pm-edit-lv").value = Number(p.level) || 1;
+      document.getElementById("pm-edit-xp").value = Number(p.xp) || 0;
+      playerModal.style.display = "flex";
+    }
+    document.getElementById("pm-close").addEventListener("click", () => { playerModal.style.display = "none"; });
+    playerModal.addEventListener("click", e => { if (e.target === playerModal) playerModal.style.display = "none"; });
+
+    document.querySelectorAll(".sub-tab").forEach(st => {
+      st.addEventListener("click", () => {
+        document.querySelectorAll(".sub-tab").forEach(x => x.classList.remove("active"));
+        st.classList.add("active");
+        const isGift = st.dataset.pmtab === "gift";
+        document.getElementById("pm-pane-gift").style.display = isGift ? "block" : "none";
+        document.getElementById("pm-pane-edit").style.display = isGift ? "none" : "block";
+      });
+    });
+
+    document.querySelectorAll("#pm-pane-gift .preset-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        document.getElementById("pm-gift-gold").value = ch.dataset.g;
+        document.getElementById("pm-gift-dia").value = ch.dataset.d;
+      });
+    });
+
+    document.getElementById("pm-send-gift").addEventListener("click", async () => {
+      if (!modalTargetUid) return;
+      const g = Math.max(0, Number(document.getElementById("pm-gift-gold").value) || 0);
+      const d = Math.max(0, Number(document.getElementById("pm-gift-dia").value) || 0);
+      const note = document.getElementById("pm-gift-note").value.trim();
+      if (g <= 0 && d <= 0) { toast("Enter Gold or Diamonds!"); return; }
+      const p = playersMap[modalTargetUid] || {};
+      await push(ref(db, `mailbox/${modalTargetUid}`), { type: "gift", gold: g, diamonds: d, note, claimed: false, sentAt: serverTimestamp() });
+      addLog("GIFT", `Sent +${g}G +${d}D to ${displayId(modalTargetUid, p)} (${p.name || "Player"})`);
+      playerModal.style.display = "none";
+      toast("Gift sent!");
+    });
+
+    document.getElementById("pm-save-edit").addEventListener("click", async () => {
+      if (!modalTargetUid) return;
+      const name = (document.getElementById("pm-edit-name").value || "").trim() || "PRO_PLAYER";
+      const gold = Math.max(0, Number(document.getElementById("pm-edit-gold").value) || 0);
+      const diamonds = Math.max(0, Number(document.getElementById("pm-edit-dia").value) || 0);
+      const level = Math.max(1, Number(document.getElementById("pm-edit-lv").value) || 1);
+      const xp = Math.max(0, Number(document.getElementById("pm-edit-xp").value) || 0);
+      const p = playersMap[modalTargetUid] || {};
+      await update(ref(db, `players/${modalTargetUid}`), { name, gold, diamonds, level, xp });
+      await push(ref(db, `mailbox/${modalTargetUid}`), { type: "set_profile", name, gold, diamonds, level, xp, claimed: false, sentAt: serverTimestamp() });
+      addLog("EDIT", `Edited ${displayId(modalTargetUid, p)}: ${name}, LV.${level}, ${gold}G, ${diamonds}D`);
+      playerModal.style.display = "none";
+      toast("Player profile updated!");
+    });
+
+    /* ==================== MODAL: BAN ==================== */
+    const banModal = document.getElementById("ban-modal");
+    function openBanModal(uid) {
+      modalTargetUid = uid;
+      const p = playersMap[uid] || {};
+      document.getElementById("bm-title").textContent = `Ban ${displayId(uid, p)} • ${p.name || "Player"}`;
+      document.getElementById("bm-reason").value = "Violation of fair play rules";
+      banModal.style.display = "flex";
+    }
+    document.getElementById("bm-close").addEventListener("click", () => { banModal.style.display = "none"; });
+    banModal.addEventListener("click", e => { if (e.target === banModal) banModal.style.display = "none"; });
+    document.querySelectorAll(".bm-preset").forEach(b => b.addEventListener("click", () => {
+      document.getElementById("bm-reason").value = b.textContent;
+    }));
+    document.getElementById("bm-confirm").addEventListener("click", async () => {
+      if (!modalTargetUid) return;
+      const reason = document.getElementById("bm-reason").value.trim() || "Banned by Admin";
+      const p = playersMap[modalTargetUid] || {};
+      await set(ref(db, `bans/${modalTargetUid}`), { reason, at: serverTimestamp() });
+      addLog("BAN", `Banned ${displayId(modalTargetUid, p)} (${p.name || "Player"}): ${reason}`);
+      banModal.style.display = "none";
+      toast("Player banned.");
+    });
+
+    /* ==================== CONFIG & MAINTENANCE ==================== */
+    const maintBtn = document.getElementById("btn-toggle-maint");
+    function syncMaintBtn() {
+      maintBtn.textContent = maintState ? "ON" : "OFF";
+      maintBtn.className = "toggle-pill " + (maintState ? "danger-on" : "off");
+    }
+    maintBtn.addEventListener("click", () => { maintState = !maintState; syncMaintBtn(); });
+
+    document.getElementById("btn-cfg-save").addEventListener("click", async () => {
+      const payload = {
+        maintenance: maintState,
+        maintenanceMsg: document.getElementById("cfg-maint-msg").value.trim(),
+        latestVersion: document.getElementById("cfg-ver").value.trim(),
+        forceUpdate: document.getElementById("cfg-force").value === "true",
+        apkUrl: document.getElementById("cfg-apk").value.trim(),
+        updateNotes: document.getElementById("cfg-notes").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+      await set(ref(db, "config/game"), payload);
+      addLog("CONFIG", `Maintenance: ${maintState ? "ON" : "OFF"}, Version: ${payload.latestVersion || "-"}`);
+      toast("Live config saved!");
+    });
+
+    /* ==================== NOTICES ==================== */
     document.getElementById("btn-not-send").addEventListener("click", async () => {
       const title = document.getElementById("not-title").value.trim();
+      const style = document.getElementById("not-style").value;
       const message = document.getElementById("not-msg").value.trim();
       if (!message) { toast("Enter a message first!"); return; }
-      await set(ref(db, "notices/global"), { active: true, title, message, updatedAt: serverTimestamp() });
-      toast("Global notice published!");
+      await set(ref(db, "notices/global"), { active: true, title, style, message, updatedAt: serverTimestamp() });
+      addLog("NOTICE", `Published notice: ${title || "Global"} — ${message.slice(0, 45)}`);
+      toast("Global notice live!");
     });
     document.getElementById("btn-not-clear").addEventListener("click", async () => {
-      await set(ref(db, "notices/global"), { active: false, title: "", message: "" });
+      await set(ref(db, "notices/global"), { active: false, title: "", style: "normal", message: "" });
+      addLog("NOTICE", "Cleared global notice");
       toast("Notice cleared.");
     });
 
-    // Redeem Codes
+    /* ==================== REDEEM CODES ==================== */
+    const claimsModal = document.getElementById("claims-modal");
+    document.getElementById("cm-close").addEventListener("click", () => { claimsModal.style.display = "none"; });
+    claimsModal.addEventListener("click", e => { if (e.target === claimsModal) claimsModal.style.display = "none"; });
+
     function renderCodes() {
       const box = document.getElementById("codes-list");
       const keys = Object.keys(codesMap);
-      document.getElementById("st-codes").textContent = keys.length;
       if (!keys.length) {
-        box.innerHTML = `<div style="color:#64748b;font-size:12px;font-weight:700;">No redeem codes yet.</div>`;
+        box.innerHTML = `<div style="color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:12px;">No redeem codes yet.</div>`;
         return;
       }
       box.innerHTML = "";
       keys.forEach(code => {
         const c = codesMap[code] || {};
-        const used = c.claimedBy ? Object.keys(c.claimedBy).length : 0;
+        const claimed = c.claimedBy || {};
+        const used = Object.keys(claimed).length;
+        const isAct = c.active !== false;
         const row = document.createElement("div");
-        row.className = "code-row";
+        row.className = "item-card";
         row.innerHTML = `
-          <div>
-            <strong>${esc(code)}</strong>
-            <div style="font-size:11px;color:#64748b;font-weight:700;">+${c.gold || 0} Gold • +${c.diamonds || 0} Dia • Used: ${used}/${c.maxUses || 100}</div>
+          <div class="p-meta">
+            <div class="p-name">
+              ${esc(code)}
+              <span class="badge ${isAct ? 'b-online' : 'b-pause'}">${isAct ? 'ACTIVE' : 'PAUSED'}</span>
+            </div>
+            <div class="p-sub">+${c.gold || 0} Gold • +${c.diamonds || 0} Dia • Used: <strong>${used}/${c.maxUses || 100}</strong></div>
           </div>
-          <button class="btn btn-danger btn-del-rc">DELETE</button>
+          <div class="p-actions">
+            <button class="btn btn-ghost btn-sm btn-claims">CLAIMS (${used})</button>
+            <button class="btn ${isAct ? 'btn-warn' : 'btn-success'} btn-sm btn-toggle-rc">${isAct ? 'PAUSE' : 'RESUME'}</button>
+            <button class="btn btn-danger btn-sm btn-del-rc">DEL</button>
+          </div>
         `;
+        row.querySelector(".btn-claims").addEventListener("click", () => {
+          document.getElementById("cm-title").textContent = `${code} — Claimed (${used})`;
+          const cl = document.getElementById("cm-list");
+          const cUids = Object.keys(claimed);
+          if (!cUids.length) {
+            cl.innerHTML = `<div style="color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:12px;">No one has claimed this code yet.</div>`;
+          } else {
+            cl.innerHTML = cUids.map(u => {
+              const p = playersMap[u] || {};
+              return `<div class="item-card"><div><strong>${esc(displayId(u, p))} ${esc(p.name || "Player")}</strong><div class="p-sub">${timeAgo(claimed[u])}</div></div></div>`;
+            }).join("");
+          }
+          claimsModal.style.display = "flex";
+        });
+        row.querySelector(".btn-toggle-rc").addEventListener("click", async () => {
+          await update(ref(db, `redeemCodes/${code}`), { active: !isAct });
+          addLog("CODE", `${!isAct ? "Resumed" : "Paused"} code ${code}`);
+          toast(`${code} ${!isAct ? "resumed" : "paused"}.`);
+        });
         row.querySelector(".btn-del-rc").addEventListener("click", async () => {
           await remove(ref(db, `redeemCodes/${code}`));
+          addLog("CODE", `Deleted code ${code}`);
           toast(`Deleted ${code}`);
         });
         box.appendChild(row);
@@ -346,27 +784,62 @@
       const maxUses = Math.max(1, Number(document.getElementById("rc-max").value) || 100);
       if (!code) { toast("Enter a code name!"); return; }
       await set(ref(db, `redeemCodes/${code}`), { active: true, gold, diamonds, maxUses, createdAt: serverTimestamp() });
+      addLog("CODE", `Created ${code} (+${gold}G, +${diamonds}D, max ${maxUses})`);
       document.getElementById("rc-code").value = "";
       toast(`Code ${code} created!`);
     });
 
-    // Auth State
-    let listenersStarted = false;
+    /* ==================== ACTIVITY LOGS ==================== */
+    function renderLogs() {
+      const box = document.getElementById("logs-list");
+      const items = Object.values(logsMap || {}).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 50);
+      if (!items.length) {
+        box.innerHTML = `<div style="color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:16px;">No activity logs yet.</div>`;
+        return;
+      }
+      box.innerHTML = items.map(it => `
+        <div class="item-card">
+          <div class="p-meta">
+            <div class="p-name"><span class="badge b-lv">${esc(it.action || "LOG")}</span><span style="font-size:12px;">${esc(it.detail || "")}</span></div>
+            <div class="p-sub">${timeAgo(it.at)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+    document.getElementById("btn-clear-logs").addEventListener("click", async () => {
+      await remove(ref(db, "logs"));
+      toast("Logs cleared.");
+    });
+
+    /* ==================== AUTH STATE & REALTIME LISTENERS ==================== */
+    let started = false;
     onAuthStateChanged(auth, user => {
       if (user && user.uid === ADMIN_UID) {
         document.getElementById("login-view").style.display = "none";
         document.getElementById("dash-view").style.display = "block";
         document.getElementById("adm-email-lbl").textContent = user.email || ADMIN_UID;
-        if (!listenersStarted) {
-          listenersStarted = true;
-          onValue(ref(db, "players"), s => { playersMap = s.val() || {}; renderPlayers(); });
-          onValue(ref(db, "online"),  s => { onlineMap  = s.val() || {}; renderPlayers(); });
+        if (!started) {
+          started = true;
+          onValue(ref(db, "players"), s => { playersMap = s.val() || {}; renderPlayers(); renderLive(); });
+          onValue(ref(db, "online"),  s => { onlineMap  = s.val() || {}; renderLive(); renderPlayers(); });
           onValue(ref(db, "bans"),    s => { bansMap    = s.val() || {}; renderPlayers(); });
           onValue(ref(db, "redeemCodes"), s => { codesMap = s.val() || {}; renderCodes(); });
+          onValue(ref(db, "logs"),    s => { logsMap    = s.val() || {}; renderLogs(); });
           onValue(ref(db, "notices/global"), s => {
             const n = s.val() || {};
             document.getElementById("not-title").value = n.title || "";
+            document.getElementById("not-style").value = n.style || "normal";
             document.getElementById("not-msg").value = n.message || "";
+          });
+          onValue(ref(db, "config/game"), s => {
+            configObj = s.val() || {};
+            maintState = !!configObj.maintenance;
+            syncMaintBtn();
+            document.getElementById("cfg-maint-msg").value = configObj.maintenanceMsg || "";
+            document.getElementById("cfg-ver").value = configObj.latestVersion || "1.0.12";
+            document.getElementById("cfg-force").value = configObj.forceUpdate ? "true" : "false";
+            document.getElementById("cfg-apk").value = configObj.apkUrl || "https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk";
+            document.getElementById("cfg-notes").value = configObj.updateNotes || "";
           });
         }
       } else {
