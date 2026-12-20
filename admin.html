@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XSHOOT — Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #fff7ed 100%);
+      color: #0f172a;
+      padding: 14px;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      border-radius: 18px;
+    }
+    /* Login Screen */
+    #login-view {
+      min-height: calc(100vh - 28px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-card { width: min(94vw, 380px); padding: 26px 22px; text-align: center; }
+    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; margin-bottom: 4px; }
+    .brand span { color: #f97316; }
+    .sub { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 18px; }
+    input, textarea {
+      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1.5px solid #cbd5e1;
+      background: rgba(255,255,255,0.92); color: #0f172a; font-size: 13px; font-weight: 700;
+      margin-bottom: 10px; outline: none; transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus { border-color: #f97316; }
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 11px; font-size: 12px; font-weight: 900;
+      cursor: pointer; transition: transform 0.12s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-ghost { background: #e2e8f0; color: #0f172a; }
+    #login-err { color: #dc2626; font-size: 12px; font-weight: 800; margin-top: 8px; min-height: 18px; }
+
+    /* Dashboard */
+    #dash-view { display: none; max-width: 960px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .stat-card { padding: 14px; text-align: center; }
+    .stat-card small { display: block; font-size: 10px; font-weight: 900; color: #64748b; letter-spacing: 0.6px; }
+    .stat-card strong { font-size: 24px; font-weight: 900; color: #0f172a; }
+    .stat-card.online strong { color: #16a34a; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      padding: 9px 16px; border: none; border-radius: 12px; background: rgba(255,255,255,0.72);
+      color: #475569; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: #0f172a; color: #fde047; }
+
+    .pane { display: none; padding: 16px; }
+    .pane.active { display: block; }
+
+    .player-list { display: flex; flex-direction: column; gap: 10px; }
+    .player-row {
+      padding: 12px 14px; border-radius: 14px; background: rgba(248,250,252,0.9);
+      border: 1px solid #e2e8f0; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .p-meta { flex: 1; min-width: 190px; }
+    .p-name { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge { padding: 2px 7px; border-radius: 99px; font-size: 9px; font-weight: 900; }
+    .b-online { background: #dcfce7; color: #15803d; }
+    .b-ban { background: #fee2e2; color: #b91c1c; }
+    .p-sub { font-size: 11px; color: #64748b; font-weight: 700; margin-top: 3px; }
+    .p-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .code-row {
+      padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fde047; padding: 9px 18px; border-radius: 99px;
+      font-size: 12px; font-weight: 900; display: none; z-index: 999;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ADMIN LOGIN -->
+  <div id="login-view">
+    <div class="glass login-card">
+      <div class="brand">X<span>SHOOT</span> ADMIN</div>
+      <div class="sub">SSBM Realtime Control Panel</div>
+      <input id="adm-email" type="email" placeholder="Admin Email" autocomplete="email" />
+      <input id="adm-pass" type="password" placeholder="Admin Password" autocomplete="current-password" />
+      <button id="btn-login" class="btn btn-primary" style="width:100%;">SIGN IN</button>
+      <div id="login-err"></div>
+    </div>
+  </div>
+
+  <!-- 2. ADMIN DASHBOARD -->
+  <div id="dash-view">
+    <div class="glass topbar">
+      <div>
+        <div class="brand" style="font-size:18px;margin:0;">X<span>SHOOT</span> ADMIN</div>
+        <small id="adm-email-lbl" style="font-size:11px;color:#64748b;font-weight:700;"></small>
+      </div>
+      <button id="btn-logout" class="btn btn-ghost">LOGOUT</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="glass stat-card"><small>TOTAL PLAYERS</small><strong id="st-total">0</strong></div>
+      <div class="glass stat-card online"><small>ONLINE NOW</small><strong id="st-online">0</strong></div>
+      <div class="glass stat-card"><small>BANNED</small><strong id="st-banned">0</strong></div>
+      <div class="glass stat-card"><small>REDEEM CODES</small><strong id="st-codes">0</strong></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="players">PLAYERS</button>
+      <button class="tab-btn" data-tab="notices">LIVE NOTICE</button>
+      <button class="tab-btn" data-tab="codes">REDEEM CODES</button>
+    </div>
+
+    <!-- PANE: PLAYERS -->
+    <div id="pane-players" class="glass pane active">
+      <input id="player-search" type="text" placeholder="Search player by Name or UID..." />
+      <div id="player-list" class="player-list"></div>
+    </div>
+
+    <!-- PANE: LIVE NOTICE -->
+    <div id="pane-notices" class="glass pane">
+      <h3 style="margin-bottom:10px;font-size:15px;">Broadcast Global Notice</h3>
+      <input id="not-title" type="text" placeholder="Title (e.g. UPDATE / EVENT)" />
+      <textarea id="not-msg" rows="3" placeholder="Message shown live to all players..."></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-not-send" class="btn btn-primary">PUBLISH NOTICE</button>
+        <button id="btn-not-clear" class="btn btn-danger">CLEAR NOTICE</button>
+      </div>
+    </div>
+
+    <!-- PANE: REDEEM CODES -->
+    <div id="pane-codes" class="glass pane">
+      <h3 style="margin-bottom:10px;font-size:15px;">Create Redeem Code</h3>
+      <div class="form-grid">
+        <input id="rc-code" type="text" placeholder="CODE (e.g. SSBM500)" style="text-transform:uppercase;" />
+        <input id="rc-gold" type="number" placeholder="Gold (e.g. 500)" value="500" />
+        <input id="rc-dia" type="number" placeholder="Diamonds (e.g. 50)" value="50" />
+        <input id="rc-max" type="number" placeholder="Max Uses" value="100" />
+      </div>
+      <button id="btn-rc-create" class="btn btn-primary">CREATE CODE</button>
+      <div id="codes-list" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, push, remove, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const ADMIN_UID = "RxNK0UAvb3PoToAnULDwp5YtxX33";
+    const firebaseConfig = {
+      apiKey: "AIzaSyAb_3tGRZ_c7L11GsZnEnH0jPAiIjuEbz8",
+      authDomain: "xshoot-ssbm.firebaseapp.com",
+      databaseURL: "https://xshoot-ssbm-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "xshoot-ssbm",
+      storageBucket: "xshoot-ssbm.firebasestorage.app",
+      messagingSenderId: "862859735748",
+      appId: "1:862859735748:web:baf0aab085481a3aca0f91"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let playersMap = {}, onlineMap = {}, bansMap = {}, codesMap = {};
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+        b.classList.add("active");
+        document.getElementById("pane-" + b.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Login / Logout
+    document.getElementById("btn-login").addEventListener("click", async () => {
+      const em = document.getElementById("adm-email").value.trim();
+      const pw = document.getElementById("adm-pass").value;
+      const err = document.getElementById("login-err");
+      err.textContent = "";
+      try {
+        const res = await signInWithEmailAndPassword(auth, em, pw);
+        if (res.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          err.textContent = "Access denied: Not an Admin UID.";
+        }
+      } catch (e) {
+        err.textContent = "Invalid email or password.";
+      }
+    });
+    document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
+
+    function renderPlayers() {
+      const q = (document.getElementById("player-search").value || "").trim().toLowerCase();
+      const list = document.getElementById("player-list");
+      const uids = Object.keys(playersMap);
+      document.getElementById("st-total").textContent = uids.length;
+      document.getElementById("st-online").textContent = Object.keys(onlineMap).length;
+      document.getElementById("st-banned").textContent = Object.keys(bansMap).length;
+
+      const filtered = uids.filter(uid => {
+        const p = playersMap[uid] || {};
+        return !q || (p.name || "").toLowerCase().includes(q) || uid.toLowerCase().includes(q) || String(p.gameUid || "").includes(q);
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div style="text-align:center;color:#64748b;font-weight:700;padding:18px;">No players found yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = "";
+      filtered.forEach(uid => {
+        const p = playersMap[uid] || {};
+        const isOnline = !!onlineMap[uid];
+        const isBanned = !!bansMap[uid];
+        const row = document.createElement("div");
+        row.className = "player-row";
+        row.innerHTML = `
+          <div class="p-meta">
+            <div class="p-name">
+              ${esc(p.name || "PRO_PLAYER")}
+              <span class="badge" style="background:#0f172a;color:#fde047;">LV.${p.level || 1}</span>
+              ${isOnline ? '<span class="badge b-online">ONLINE</span>' : ''}
+              ${isBanned ? '<span class="badge b-ban">BANNED</span>' : ''}
+            </div>
+            <div class="p-sub">Gold: ${p.gold || 0} • Dia: ${p.diamonds || 0} • Kills: ${p.totalKills || 0} • Wins: ${p.wins || 0}</div>
+            <div class="p-sub" style="font-size:10px;opacity:0.75;">UID: ${esc(uid)}</div>
+          </div>
+          <div class="p-actions">
+            <button class="btn btn-primary btn-gift">GIFT</button>
+            <button class="btn ${isBanned ? 'btn-success' : 'btn-danger'} btn-ban">${isBanned ? 'UNBAN' : 'BAN'}</button>
+          </div>
+        `;
+        row.querySelector(".btn-gift").addEventListener("click", async () => {
+          const g = Number(prompt(`Send Gold to ${p.name || "Player"}:`, "500") || 0);
+          const d = Number(prompt(`Send Diamonds to ${p.name || "Player"}:`, "50") || 0);
+          if (g <= 0 && d <= 0) return;
+          await push(ref(db, `mailbox/${uid}`), { gold: Math.max(0, g), diamonds: Math.max(0, d), claimed: false, sentAt: serverTimestamp() });
+          toast(`Gift sent to ${p.name || "Player"}!`);
+        });
+        row.querySelector(".btn-ban").addEventListener("click", async () => {
+          if (isBanned) {
+            await remove(ref(db, `bans/${uid}`));
+            toast("Player unbanned.");
+          } else {
+            const reason = prompt("Ban reason:", "Violation of fair play rules");
+            if (reason === null) return;
+            await set(ref(db, `bans/${uid}`), { reason: reason || "Banned by Admin", at: serverTimestamp() });
+            toast("Player banned.");
+          }
+        });
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("player-search").addEventListener("input", renderPlayers);
+
+    // Notices
+    document.getElementById("btn-not-send").addEventListener("click", async () => {
+      const title = document.getElementById("not-title").value.trim();
+      const message = document.getElementById("not-msg").value.trim();
+      if (!message) { toast("Enter a message first!"); return; }
+      await set(ref(db, "notices/global"), { active: true, title, message, updatedAt: serverTimestamp() });
+      toast("Global notice published!");
+    });
+    document.getElementById("btn-not-clear").addEventListener("click", async () => {
+      await set(ref(db, "notices/global"), { active: false, title: "", message: "" });
+      toast("Notice cleared.");
+    });
+
+    // Redeem Codes
+    function renderCodes() {
+      const box = document.getElementById("codes-list");
+      const keys = Object.keys(codesMap);
+      document.getElementById("st-codes").textContent = keys.length;
+      if (!keys.length) {
+        box.innerHTML = `<div style="color:#64748b;font-size:12px;font-weight:700;">No redeem codes yet.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      keys.forEach(code => {
+        const c = codesMap[code] || {};
+        const used = c.claimedBy ? Object.keys(c.claimedBy).length : 0;
+        const row = document.createElement("div");
+        row.className = "code-row";
+        row.innerHTML = `
+          <div>
+            <strong>${esc(code)}</strong>
+            <div style="font-size:11px;color:#64748b;font-weight:700;">+${c.gold || 0} Gold • +${c.diamonds || 0} Dia • Used: ${used}/${c.maxUses || 100}</div>
+          </div>
+          <button class="btn btn-danger btn-del-rc">DELETE</button>
+        `;
+        row.querySelector(".btn-del-rc").addEventListener("click", async () => {
+          await remove(ref(db, `redeemCodes/${code}`));
+          toast(`Deleted ${code}`);
+        });
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById("btn-rc-create").addEventListener("click", async () => {
+      const code = (document.getElementById("rc-code").value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const gold = Math.max(0, Number(document.getElementById("rc-gold").value) || 0);
+      const diamonds = Math.max(0, Number(document.getElementById("rc-dia").value) || 0);
+      const maxUses = Math.max(1, Number(document.getElementById("rc-max").value) || 100);
+      if (!code) { toast("Enter a code name!"); return; }
+      await set(ref(db, `redeemCodes/${code}`), { active: true, gold, diamonds, maxUses, createdAt: serverTimestamp() });
+      document.getElementById("rc-code").value = "";
+      toast(`Code ${code} created!`);
+    });
+
+    // Auth State
+    let listenersStarted = false;
+    onAuthStateChanged(auth, user => {
+      if (user && user.uid === ADMIN_UID) {
+        document.getElementById("login-view").style.display = "none";
+        document.getElementById("dash-view").style.display = "block";
+        document.getElementById("adm-email-lbl").textContent = user.email || ADMIN_UID;
+        if (!listenersStarted) {
+          listenersStarted = true;
+          onValue(ref(db, "players"), s => { playersMap = s.val() || {}; renderPlayers(); });
+          onValue(ref(db, "online"),  s => { onlineMap  = s.val() || {}; renderPlayers(); });
+          onValue(ref(db, "bans"),    s => { bansMap    = s.val() || {}; renderPlayers(); });
+          onValue(ref(db, "redeemCodes"), s => { codesMap = s.val() || {}; renderCodes(); });
+          onValue(ref(db, "notices/global"), s => {
+            const n = s.val() || {};
+            document.getElementById("not-title").value = n.title || "";
+            document.getElementById("not-msg").value = n.message || "";
+          });
+        }
+      } else {
+        document.getElementById("dash-view").style.display = "none";
+        document.getElementById("login-view").style.display = "flex";
+      }
+    });
+  </script>
+</body>
+</html>
