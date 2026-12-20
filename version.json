@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
+  "versionCode": 5,
+  "versionName": "1.2.2",
   "apkUrl": "https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk",
-  "changelog": "XShoot v1.2.1 — India Map, Vault Skins, Profile Progress & Offline Mode."
+  "changelog": "XShoot v1.2.2 — Firebase Sync, Serial UID & Redeem Codes."
 }
