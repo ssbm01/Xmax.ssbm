@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -24,6 +25,17 @@ import androidx.webkit.WebViewClientCompat;
 public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
+
+    public class WebAppInterface {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    finishAffinity();
+                }
+            });
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -56,6 +68,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
+        webView.addJavascriptInterface(new WebAppInterface(), "Android");
+
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
@@ -80,18 +94,33 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
-                new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Exit XShoot?")
-                        .setMessage("Are you sure you want to exit the game?")
-                        .setCancelable(true)
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Exit", (dialog, which) -> finish())
-                        .show();
+                if (webView == null) {
+                    showFallbackExitDialog();
+                    return;
+                }
+                webView.evaluateJavascript(
+                        "(function(){ if (window.XShootUI && typeof window.XShootUI.showExitPopup === 'function') { window.XShootUI.showExitPopup(); return 'ok'; } return 'fallback'; })()",
+                        value -> {
+                            if (!isFinishing() && !isDestroyed() && !"\"ok\"".equals(value)) {
+                                showFallbackExitDialog();
+                            }
+                        }
+                );
             }
         });
 
         // Check GitHub for new updates silently in background
         UpdateChecker.check(this);
+    }
+
+    private void showFallbackExitDialog() {
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle("Exit XShoot?")
+                .setMessage("Are you sure you want to exit the game?")
+                .setCancelable(true)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Exit", (dialog, which) -> finishAffinity())
+                .show();
     }
 
     private void hideSystemBars() {
