@@ -109,6 +109,7 @@
     .b-match { background: #ffedd5; color: #c2410c; }
     .b-ban { background: #fee2e2; color: #b91c1c; }
     .b-pause { background: #fef3c7; color: #b45309; }
+    .b-age { background: #ede9fe; color: #5b21b6; }
     .p-sub { font-size: 11px; color: #475569; font-weight: 700; margin-top: 4px; line-height: 1.45; }
     .p-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -237,7 +238,7 @@
       <div class="form-grid">
         <div>
           <label class="flbl">Latest Version</label>
-          <input id="cfg-ver" type="text" placeholder="1.0.12" />
+          <input id="cfg-ver" type="text" placeholder="1.2.2" />
         </div>
         <div>
           <label class="flbl">Force Update</label>
@@ -335,8 +336,10 @@
 
       <!-- Sub-pane: Direct Edit -->
       <div id="pm-pane-edit" style="display:none;">
-        <label class="flbl">Player Name</label>
+        <label class="flbl">Player Nickname (Editable)</label>
         <input id="pm-edit-name" type="text" maxlength="16" />
+        <label class="flbl">Player Age (Auto-updates Yearly • Read-Only)</label>
+        <input id="pm-edit-age" type="text" disabled style="background:#f1f5f9;color:#64748b;cursor:not-allowed;" />
         <div class="form-grid">
           <div><label class="flbl">Set Gold</label><input id="pm-edit-gold" type="number" /></div>
           <div><label class="flbl">Set Diamonds</label><input id="pm-edit-dia" type="number" /></div>
@@ -435,6 +438,29 @@
       return `#${uid.slice(0, 6)}`;
     }
 
+    function computeLiveAge(p) {
+      if (!p) return null;
+      const b = Math.floor(Number(p.baseAge));
+      if (Number.isFinite(b) && b >= 1) {
+        const ts = Number(p.ageSetAt);
+        if (!Number.isFinite(ts) || ts <= 0) return b;
+        const start = new Date(ts);
+        const now = new Date();
+        let years = now.getFullYear() - start.getFullYear();
+        const mDiff = now.getMonth() - start.getMonth();
+        if (mDiff < 0 || (mDiff === 0 && now.getDate() < start.getDate())) years--;
+        return b + Math.max(0, years);
+      }
+      const fallback = Math.floor(Number(p.age));
+      return (Number.isFinite(fallback) && fallback >= 1) ? fallback : null;
+    }
+
+    function ageBadgeHtml(p, o = null) {
+      const a = computeLiveAge(p) ?? computeLiveAge(o);
+      if (a === null) return "";
+      return `<span class="badge b-age">AGE ${a >= 60 ? "60+" : a}</span>`;
+    }
+
     // Navigation Tabs
     document.querySelectorAll(".tab-btn").forEach(b => {
       b.addEventListener("click", () => {
@@ -504,6 +530,7 @@
               <span class="badge b-uid">${esc(displayId(uid, p))}</span>
               ${esc(o.name || p.name || "PRO_PLAYER")}
               <span class="badge b-lv">LV.${o.level || p.level || 1}</span>
+              ${ageBadgeHtml(p, o)}
               <span class="badge ${isMatch ? 'b-match' : 'b-online'}">${esc(o.status || "IN LOBBY")}</span>
             </div>
             <div class="p-sub">
@@ -562,6 +589,7 @@
               <span class="badge b-uid">${esc(displayId(uid, p))}</span>
               ${esc(p.name || "PRO_PLAYER")}
               <span class="badge b-lv">LV.${p.level || 1}</span>
+              ${ageBadgeHtml(p)}
               ${isOnline ? `<span class="badge ${isMatch ? 'b-match' : 'b-online'}">${isMatch ? 'PLAYING' : 'ONLINE'}</span>` : ''}
               ${isBanned ? '<span class="badge b-ban">BANNED</span>' : ''}
             </div>
@@ -598,6 +626,13 @@
       document.getElementById("pm-gift-dia").value = "50";
       document.getElementById("pm-gift-note").value = "";
       document.getElementById("pm-edit-name").value = p.name || "PRO_PLAYER";
+      const curAge = computeLiveAge(p);
+      let ageDisplay = "Not set yet";
+      if (curAge !== null) {
+        const dtStr = p.ageSetAt ? ` (Set ${new Date(Number(p.ageSetAt)).toLocaleDateString("en-IN")})` : "";
+        ageDisplay = `${curAge >= 60 ? "60+" : curAge} yrs${dtStr}`;
+      }
+      document.getElementById("pm-edit-age").value = ageDisplay;
       document.getElementById("pm-edit-gold").value = Number(p.gold) || 0;
       document.getElementById("pm-edit-dia").value = Number(p.diamonds) || 0;
       document.getElementById("pm-edit-lv").value = Number(p.level) || 1;
@@ -836,7 +871,7 @@
             maintState = !!configObj.maintenance;
             syncMaintBtn();
             document.getElementById("cfg-maint-msg").value = configObj.maintenanceMsg || "";
-            document.getElementById("cfg-ver").value = configObj.latestVersion || "1.0.12";
+            document.getElementById("cfg-ver").value = configObj.latestVersion || "1.2.2";
             document.getElementById("cfg-force").value = configObj.forceUpdate ? "true" : "false";
             document.getElementById("cfg-apk").value = configObj.apkUrl || "https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk";
             document.getElementById("cfg-notes").value = configObj.updateNotes || "";

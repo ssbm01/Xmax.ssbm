@@ -45,6 +45,19 @@ function formatPlayerNo(num) {
   return String(n).padStart(5, "0"); // 00001..99999 -> auto expands to 100000+
 }
 
+function computeCurrentAge(baseAge, ageSetAt) {
+  const b = Math.floor(Number(baseAge));
+  if (!Number.isFinite(b) || b < 1) return null;
+  const ts = Number(ageSetAt);
+  if (!Number.isFinite(ts) || ts <= 0) return b;
+  const start = new Date(ts);
+  const now = new Date();
+  let years = now.getFullYear() - start.getFullYear();
+  const mDiff = now.getMonth() - start.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < start.getDate())) years--;
+  return b + Math.max(0, years);
+}
+
 function compareVer(a, b) {
   const pa = String(a || "0").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
   const pb = String(b || "0").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
@@ -113,9 +126,11 @@ function detectLiveActivity() {
   const alive = inMatch ? (Number(document.getElementById("ui-alive")?.textContent) || 0) : 0;
   const weapon = inMatch ? ((document.getElementById("active-wpn-name")?.textContent || "").trim() || "FIST") : "";
 
+  const liveAge = computeCurrentAge(prof.baseAge, prof.ageSetAt);
   return {
     playerNo: assignedPlayerNo || prof.uid || "",
     name: prof.name || "PRO_PLAYER",
+    age: liveAge,
     level: Number(prof.level) || 1,
     status,
     mode,
@@ -360,6 +375,7 @@ async function syncProfileToCloud(force = false) {
   if (!force && jsonStr === lastSyncedJson) return;
   lastSyncedJson = jsonStr;
 
+  const liveAge = computeCurrentAge(prof.baseAge, prof.ageSetAt);
   const payload = {
     firebaseUid: currentUid,
     gameUid: assignedPlayerNo || prof.uid || "",
@@ -376,6 +392,11 @@ async function syncProfileToCloud(force = false) {
     lastSeen: serverTimestamp()
   };
   if (assignedPlayerNo) payload.playerNo = assignedPlayerNo;
+  if (liveAge !== null) {
+    payload.baseAge = Math.floor(Number(prof.baseAge));
+    payload.ageSetAt = Number(prof.ageSetAt) || Date.now();
+    payload.age = liveAge;
+  }
 
   try {
     await update(ref(db, `players/${currentUid}`), payload);
