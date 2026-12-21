@@ -1,19 +1,20 @@
 /* =========================================================================
-   XSHOOT — MERGED LOS SANTOS + FREE FIRE BERMUDA HD MAP (map.js)
-   Fixed: 100% Zero Black Textures (Power-of-Two Canvas + Safe Async .jpg Upgrade),
-   Bright Free Fire Daylight Palette, Enterable Open-Door 1F/2F Houses,
-   Walkable Watchtowers, Hedges, Wooden Fences & Full 5-Zone Los Santos City!
+   XSHOOT — BHARAT • BERMUDA ULTRA HD MAP (map.js)
+   Pure Free Fire Bermuda Ultra/Vibrant Environment + Indian Tactical Locations!
+   Zero Blocky Monuments • 100% Zero Black Textures • Enterable 1F/2F Houses,
+   Walkable Watchtowers, Open Hangars, Climbable Containers, Scenic River
+   Bridges, Rolling Shimla Peak Hills, Goa Beach Coast & 60 FPS Instancing!
    ========================================================================= */
 (() => {
   'use strict';
 
-  const MAP_HALF    = 340;
-  const BASE_LAND_Y = 0.5;
+  const MAP_HALF    = 300;
+  const BASE_LAND_Y = 0.6;
   const WATER_LEVEL = -1.6;
 
   window.XSHOOT_MAP = {
-    id: 'los_santos_bermuda',
-    name: 'LS • BERMUDA',
+    id: 'bharat_bermuda_hd',
+    name: 'BHARAT • BERMUDA',
     MAP_HALF,
     BASE_LAND_Y,
     WATER_LEVEL,
@@ -21,18 +22,39 @@
     build(ctx) {
       const { THREE, scene, isLowEndDevice, bumpMaterials } = ctx;
 
-      // Expand skyDome cleanly around the entire 680x680m hybrid world
+      // Expand skyDome cleanly around the entire 600x600m tropical island & ocean
       scene.traverse(obj => {
         if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.material && obj.material.side === THREE.BackSide) {
-          obj.scale.setScalar(1.65);
+          obj.scale.setScalar(1.55);
         }
       });
 
+      // Subtle warm sun halo disc high in the sky for Free Fire Ultra daylight vibe
+      const sunHaloTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        gr.addColorStop(0.0, 'rgba(255,253,235,0.95)');
+        gr.addColorStop(0.28, 'rgba(255,244,196,0.55)');
+        gr.addColorStop(0.65, 'rgba(255,230,150,0.16)');
+        gr.addColorStop(1.0, 'rgba(255,230,150,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+        const t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        return t;
+      })();
+      const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunHaloTex, transparent: true, depthWrite: false, fog: false }));
+      sunSprite.position.set(220, 290, 165);
+      sunSprite.scale.set(115, 115, 1);
+      scene.add(sunSprite);
+
       /* =======================================================================
-         1. ZERO-BLACK POWER-OF-TWO HYBRID TEXTURE LOADER
-            (Renders bright procedural canvas IMMEDIATELY, then safely blends
-             existing .jpg HD textures on load — works on WebGL1 & WebGL2!)
+         1. VIBRANT FREE FIRE BERMUDA ULTRA PROCEDURAL HD TEXTURES (ZERO BLACK!)
+            Deterministic seeded detail + baked-in AO & crisp sRGB contrast
          ======================================================================= */
+      const TEX_SIZE = isLowEndDevice ? 256 : 512;
+
       function makeCanvasTex(w, h, drawFn, rx = 1, ry = 1) {
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -47,247 +69,229 @@
         return t;
       }
 
-      function makeSafeHdTex(url, rx, ry, fallbackDraw, tintOverlay = null) {
-        const size = isLowEndDevice ? 256 : 512;
-        const c = document.createElement('canvas');
-        c.width = size; c.height = size;
-        const g = c.getContext('2d');
-        fallbackDraw(g, size, size);
-
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(rx, ry);
-        tex.encoding = THREE.sRGBEncoding;
-        tex.anisotropy = isLowEndDevice ? 2 : 4;
-
-        if (url) {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-              g.clearRect(0, 0, size, size);
-              g.drawImage(img, 0, 0, size, size);
-              if (tintOverlay) {
-                g.fillStyle = tintOverlay;
-                g.fillRect(0, 0, size, size);
-              }
-              tex.needsUpdate = true;
-            }
-          };
-          img.src = url;
-        }
-        return tex;
-      }
-
-      // 1. Free Fire Bermuda + California Hills Daylight Grass & Soil Patches (uses ./grass.jpg safely!)
-      const texHills = makeSafeHdTex('./grass.jpg', 34, 34, (g, w, h) => {
-        g.fillStyle = '#5e853c'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 110; i++) {
-          const x = (i * 67) % w, y = (i * 113) % h, rad = 22 + (i % 34);
-          g.fillStyle = i % 3 === 0 ? 'rgba(176,154,104,0.34)' : 'rgba(68,108,42,0.30)';
+      // 1. Lush Vibrant Bermuda Grass (Rich sunny emerald, warm dirt patches & grass blades)
+      const texGrass = makeCanvasTex(TEX_SIZE, TEX_SIZE, (g, w, h) => {
+        g.fillStyle = '#5f9a35';
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 120; i++) {
+          const x = (i * 97 + 19) % w;
+          const y = (i * 151 + 43) % h;
+          const rad = (14 + (i % 28)) * (w / 256);
+          const gr = g.createRadialGradient(x, y, 2, x, y, rad);
+          if (i % 6 === 0) {
+            gr.addColorStop(0, 'rgba(176, 152, 92, 0.34)'); // sun-baked soil patch
+          } else if (i % 2 === 0) {
+            gr.addColorStop(0, 'rgba(126, 184, 58, 0.36)'); // sunlit clover highlight
+          } else {
+            gr.addColorStop(0, 'rgba(48, 96, 28, 0.32)');   // lush shaded turf
+          }
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr;
           g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
         }
-        for (let i = 0; i < 1800; i++) {
-          g.fillStyle = i % 2 === 0 ? 'rgba(136,178,78,0.34)' : 'rgba(54,84,32,0.28)';
-          g.fillRect((i * 83) % w, (i * 139) % h, 2, 5);
+        const blades = isLowEndDevice ? 1400 : 3200;
+        for (let i = 0; i < blades; i++) {
+          const bx = (i * 73 + (i % 17) * 11) % w;
+          const by = (i * 139 + (i % 13) * 7) % h;
+          g.fillStyle = i % 3 === 0 ? 'rgba(164, 212, 78, 0.44)' : (i % 3 === 1 ? 'rgba(44, 86, 24, 0.38)' : 'rgba(112, 168, 52, 0.35)');
+          g.fillRect(bx, by, 2, 5);
         }
-      }, 'rgba(128,154,84,0.16)');
+      }, 36, 36);
 
-      // 2. Clean Concrete / Stucco / Sidewalk (uses ./wall.jpg safely!)
-      const texConcrete = makeSafeHdTex('./wall.jpg', 5, 5, (g, w, h) => {
-        g.fillStyle = '#b4bac2'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = 'rgba(71,85,105,0.22)'; g.lineWidth = 2;
-        for (let y = 0; y < h; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      // 2. Crisp Free Fire Asphalt Highway (Clean dark slate, tire tracks, bright lane markings)
+      const texRoad = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#3b424c'; g.fillRect(0, 0, w, h);
+        g.fillStyle = 'rgba(20,24,30,0.24)';
+        g.fillRect(w * 0.20, 0, 18, h);
+        g.fillRect(w * 0.72, 0, 18, h);
+        for (let i = 0; i < 2200; i++) {
+          const v = 50 + ((i * 29) % 26);
+          g.fillStyle = `rgba(${v},${v + 3},${v + 6},0.55)`;
+          g.fillRect((i * 83) % w, (i * 131) % h, 2, 2);
+        }
+        // Clean raised concrete curb shoulders
+        g.fillStyle = '#9aa4b2'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+        g.fillStyle = '#e2e8f0'; g.fillRect(14, 0, 4, h); g.fillRect(w - 18, 0, 4, h);
+        // Dashed warm yellow centerline
+        g.fillStyle = '#facc15';
+        for (let y = 10; y < h; y += 52) g.fillRect(w / 2 - 3, y, 6, 28);
+      }, 1, 18);
+
+      // 3. Bermuda House Wall Factory (Clean stucco + stone plinth + crisp shutters/plaster lines)
+      function makeBermudaWallTex(baseHex, trimHex, plinthHex) {
+        return makeCanvasTex(256, 256, (g, w, h) => {
+          g.fillStyle = baseHex; g.fillRect(0, 0, w, h);
+          // Subtle sunlit plaster texture
+          for (let i = 0; i < 1100; i++) {
+            g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.10)' : 'rgba(60,48,36,0.08)';
+            g.fillRect((i * 59) % w, (i * 107) % h, 3, 2);
+          }
+          // Subtle horizontal stucco/brick relief lines
+          g.fillStyle = 'rgba(70,58,44,0.11)';
+          for (let y = 0; y < h - 56; y += 22) g.fillRect(0, y, w, 1.5);
+          // Top trim molding under roof eaves
+          g.fillStyle = trimHex; g.fillRect(0, 0, w, 14);
+          g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, 14, w, 4);
+          // Bottom stone/concrete foundation wainscot (baked AO look!)
+          g.fillStyle = plinthHex; g.fillRect(0, h - 54, w, 54);
+          g.fillStyle = trimHex; g.fillRect(0, h - 58, w, 5);
+          g.strokeStyle = 'rgba(30,41,59,0.22)'; g.lineWidth = 2;
+          for (let x = 0; x < w; x += 42) {
+            g.strokeRect(x, h - 54, 42, 27);
+            g.strokeRect((x + 21) % w, h - 27, 42, 27);
+          }
+        }, 2, 1);
+      }
+
+      const texWallCream  = makeBermudaWallTex('#efe3c8', '#d4c09a', '#8c8376');
+      const texWallMint   = makeBermudaWallTex('#d6eadc', '#9fc2aa', '#758279');
+      const texWallPeach  = makeBermudaWallTex('#f0cfb4', '#d4a37d', '#8a7a6e');
+      const texWallYellow = makeBermudaWallTex('#f2df9f', '#d4b762', '#877f6c');
+
+      // 4. Terracotta Clay Roof Tiles (Iconic Free Fire Bermuda orange-red tiled roofs!)
+      const texClayRoof = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#c44d28'; g.fillRect(0, 0, w, h);
+        const rh = 24, rw = 32;
+        for (let r = 0; r < h / rh; r++) {
+          const off = (r % 2) * (rw / 2);
+          for (let c = -1; c <= w / rw; c++) {
+            const x = c * rw + off, y = r * rh;
+            const gr = g.createLinearGradient(x, y, x, y + rh);
+            gr.addColorStop(0, '#de6438');
+            gr.addColorStop(0.75, '#b84320');
+            gr.addColorStop(1, '#7d2911');
+            g.fillStyle = gr;
+            g.fillRect(x + 1, y + 1, rw - 2, rh - 2);
+          }
+        }
+      }, 3, 3);
+
+      // 5. Blue-Slate Metal Roof (Factory / Hangars / Coastal Sheds)
+      const texMetalRoof = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#475569'; g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 16) {
+          g.fillStyle = '#64748b'; g.fillRect(x, 0, 7, h);
+          g.fillStyle = '#334155'; g.fillRect(x + 11, 0, 4, h);
+        }
+        for (let y = 0; y < h; y += 64) {
+          g.fillStyle = 'rgba(15,23,42,0.32)'; g.fillRect(0, y, w, 3);
+        }
+      }, 3, 3);
+
+      // 6. Clean Concrete / Plaza Paving / Bridge Deck
+      const texConcrete = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#cbd2da'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = 'rgba(71,85,105,0.20)'; g.lineWidth = 2;
+        for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
         for (let i = 0; i < 1200; i++) {
-          g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(30,41,59,0.10)';
-          g.fillRect((i * 41) % w, (i * 89) % h, 3, 3);
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(51,65,85,0.10)';
+          g.fillRect((i * 47) % w, (i * 89) % h, 2, 2);
         }
-      }, 'rgba(226,232,240,0.20)');
+      }, 4, 4);
 
-      // 3. Plaza Marble / Tile (uses ./marble.jpg safely!)
-      const texMarble = makeSafeHdTex('./marble.jpg', 4, 4, (g, w, h) => {
-        g.fillStyle = '#ddd6c7'; g.fillRect(0, 0, w, h);
-        const s = w / 8;
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            g.fillStyle = (r + c) % 2 === 0 ? '#e6dfd0' : '#cfc7b8';
+      const texTileFloor = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#e8dfd0'; g.fillRect(0, 0, w, h);
+        const s = 32;
+        for (let r = 0; r < h / s; r++) {
+          for (let c = 0; c < w / s; c++) {
+            g.fillStyle = (r + c) % 2 === 0 ? '#efe8da' : '#dcd2bf';
             g.fillRect(c * s + 1, r * s + 1, s - 2, s - 2);
           }
         }
-      }, 'rgba(250,245,235,0.14)');
+      }, 3, 3);
 
-      // 4. Warm Bermuda Brick & Stucco Wall (uses ./bricks.jpg safely!)
-      const texBricks = makeSafeHdTex('./bricks.jpg', 2, 1.5, (g, w, h) => {
-        g.fillStyle = '#cbb99e'; g.fillRect(0, 0, w, h);
-        const bh = 28, bw = 56;
-        for (let row = 0; row < h / bh; row++) {
-          const off = (row % 2) * (bw / 2);
-          for (let col = -1; col <= w / bw; col++) {
-            const v = 186 + ((row * 13 + col * 19) % 24);
-            g.fillStyle = `rgb(${v},${v - 18},${v - 34})`;
-            g.fillRect(col * bw + off + 2, row * bh + 2, bw - 3, bh - 3);
-          }
+      // 7. Warm Timber Wood Planks (Watchtowers, Pier, Crates, Fences)
+      const texWood = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#a4723e'; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 22) {
+          g.fillStyle = y % 44 === 0 ? '#b68249' : '#966534';
+          g.fillRect(0, y, w, 20);
+          g.fillStyle = 'rgba(42,24,8,0.42)'; g.fillRect(0, y + 20, w, 2);
         }
-      }, 'rgba(232,216,192,0.18)');
+        for (let i = 0; i < 600; i++) {
+          g.fillStyle = 'rgba(255,235,205,0.10)';
+          g.fillRect((i * 41) % w, (i * 97) % h, 18, 1);
+        }
+      }, 2, 2);
 
-      // 5. Pier & Watchtower Wood Planks (uses ./wood.jpg safely!)
-      const texPierWood = makeSafeHdTex('./wood.jpg', 3, 14, (g, w, h) => {
-        g.fillStyle = '#9c7144'; g.fillRect(0, 0, w, h);
-        for (let y = 0; y < h; y += 20) {
-          g.fillStyle = y % 40 === 0 ? '#ad7f4f' : '#8d643b';
-          g.fillRect(0, y, w, 18);
-          g.fillStyle = 'rgba(30,18,8,0.36)'; g.fillRect(0, y + 18, w, 2);
+      const texCrate = makeCanvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = '#b47d44'; g.fillRect(0, 0, w, h);
+        for (let y = 16; y < h - 16; y += 16) {
+          g.fillStyle = 'rgba(55,30,10,0.34)'; g.fillRect(14, y, w - 28, 2);
         }
-      }, 'rgba(180,140,95,0.14)');
-
-      // 6. Crisp US-Style 4-Lane Asphalt (Tire Wear, Double Yellow, Dashed White)
-      const texRoad4 = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#333840'; g.fillRect(0, 0, w, h);
-        g.fillStyle = 'rgba(18,22,28,0.28)';
-        [0.18, 0.36, 0.64, 0.82].forEach(p => g.fillRect(w * p - 7, 0, 14, h));
-        for (let i = 0; i < 2000; i++) {
-          const v = 46 + ((i * 23) % 26);
-          g.fillStyle = `rgba(${v},${v + 2},${v + 4},0.65)`;
-          g.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
-        }
-        g.fillStyle = '#8b95a5'; g.fillRect(0, 0, 11, h); g.fillRect(w - 11, 0, 11, h);
-        g.fillStyle = 'rgba(241,245,249,0.85)'; g.fillRect(16, 0, 3.5, h); g.fillRect(w - 19.5, 0, 3.5, h);
-        g.fillStyle = '#eab308';
-        g.fillRect(w / 2 - 5, 0, 3.5, h);
-        g.fillRect(w / 2 + 1.5, 0, 3.5, h);
-        g.fillStyle = '#f8fafc';
-        for (let y = 12; y < h; y += 64) {
-          g.fillRect(w * 0.27, y, 3.5, 32);
-          g.fillRect(w * 0.73 - 3.5, y, 3.5, 32);
-        }
-      }, 1, 14);
-
-      const texRoad2 = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#3a4049'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 1500; i++) {
-          const v = 52 + ((i * 19) % 24);
-          g.fillStyle = `rgba(${v},${v + 2},${v + 4},0.6)`;
-          g.fillRect((i * 97) % w, (i * 53) % h, 2, 2);
-        }
-        g.fillStyle = '#94a3b8'; g.fillRect(0, 0, 9, h); g.fillRect(w - 9, 0, 9, h);
-        g.fillStyle = '#eab308';
-        for (let y = 10; y < h; y += 52) g.fillRect(w / 2 - 2.5, y, 5, 26);
-      }, 1, 10);
-
-      // Transparent Zebra Crosswalk (Zero Z-Fighting!)
-      const texCrosswalk = makeCanvasTex(256, 256, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        g.fillStyle = 'rgba(248,250,252,0.88)';
-        for (let i = 34; i < w - 34; i += 22) {
-          g.fillRect(i, 4, 10, 24);
-          g.fillRect(i, h - 28, 10, 24);
-          g.fillRect(4, i, 24, 10);
-          g.fillRect(w - 28, i, 24, 10);
-        }
+        g.strokeStyle = '#784c22'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+        g.strokeStyle = '#925e2c'; g.lineWidth = 8;
+        g.beginPath(); g.moveTo(14, 14); g.lineTo(w - 14, h - 14); g.stroke();
       }, 1, 1);
 
-      // Reflective Glass Skyscrapers
-      function makeSkyscraperTex(glassDark, glassMid, frameHex, warmTint, cols = 8, rows = 18) {
-        return makeCanvasTex(256, 512, (g, w, h) => {
-          g.fillStyle = frameHex; g.fillRect(0, 0, w, h);
-          const cw = w / cols, ch = h / rows;
-          for (let r = 0; r < rows; r++) {
-            g.fillStyle = frameHex;
-            g.fillRect(0, r * ch, w, ch * 0.25);
-            for (let c = 0; c < cols; c++) {
-              const seed = (r * 37 + c * 19) % 21;
-              const gx = c * cw + 2.2, gy = r * ch + ch * 0.27;
-              const gw = cw - 4.4, gh = ch * 0.69;
-              const grad = g.createLinearGradient(gx, gy, gx, gy + gh);
-              if (seed === 2 || seed === 11) {
-                grad.addColorStop(0, glassMid);
-                grad.addColorStop(0.55, warmTint);
-                grad.addColorStop(1, glassDark);
-              } else {
-                grad.addColorStop(0, '#85a3bf');
-                grad.addColorStop(0.32, glassMid);
-                grad.addColorStop(1, glassDark);
-              }
-              g.fillStyle = grad;
-              g.fillRect(gx, gy, gw, gh);
-            }
-          }
-        }, 1, 1);
-      }
-
-      const texGlassBlue   = makeSkyscraperTex('#1b344f', '#35587a', '#3a4452', '#8f7e56', 8, 18);
-      const texGlassDark   = makeSkyscraperTex('#1f2937', '#334155', '#475569', '#8a7454', 6, 16);
-      const texGlassBronze = makeSkyscraperTex('#2d2720', '#54493c', '#3c3630', '#948058', 8, 16);
-      const texMazeTower   = makeSkyscraperTex('#1f3850', '#3d5e7d', '#cbd5e1', '#9c926d', 10, 24);
-
-      const texHelipad = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#47505c'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#eab308'; g.lineWidth = 12;
-        g.beginPath(); g.arc(w / 2, h / 2, 92, 0, Math.PI * 2); g.stroke();
-        g.fillStyle = '#f8fafc';
-        g.fillRect(86, 64, 20, 128);
-        g.fillRect(150, 64, 20, 128);
-        g.fillRect(86, 118, 84, 20);
-      }, 1, 1);
-
-      const texSand = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#decba4'; g.fillRect(0, 0, w, h);
-        for (let y = 0; y < h; y += 12) {
-          g.fillStyle = 'rgba(182,158,116,0.18)'; g.fillRect(0, y, w, 4);
-        }
-        for (let i = 0; i < 2000; i++) {
-          g.fillStyle = i % 2 === 0 ? 'rgba(255,248,230,0.34)' : 'rgba(156,134,96,0.26)';
-          g.fillRect((i * 61) % w, (i * 113) % h, 2, 2);
-        }
-      }, 14, 28);
-
-      const texOcean = makeCanvasTex(256, 256, (g, w, h) => {
-        const grad = g.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#0c5c85'); grad.addColorStop(0.5, '#157aa8'); grad.addColorStop(1, '#0c5c85');
-        g.fillStyle = grad; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 160; i++) {
-          g.fillStyle = i % 4 === 0 ? 'rgba(219,244,255,0.24)' : 'rgba(34,148,196,0.30)';
-          g.fillRect((i * 47) % w, (i * 83) % h, 26 + (i % 40), 3);
-        }
-      }, 30, 30);
-
-      const texRunway = makeCanvasTex(256, 512, (g, w, h) => {
-        g.fillStyle = '#2d323a'; g.fillRect(0, 0, w, h);
-        g.fillStyle = 'rgba(15,18,22,0.42)'; g.fillRect(w * 0.34, 60, w * 0.32, h - 120);
-        g.fillStyle = 'rgba(241,245,249,0.88)';
-        g.fillRect(10, 0, 6, h); g.fillRect(w - 16, 0, 6, h);
-        for (let x = 28; x < w - 28; x += 22) {
-          g.fillRect(x, 12, 12, 46);
-          g.fillRect(x, h - 58, 12, 46);
-        }
-        for (let y = 78; y < h - 78; y += 52) g.fillRect(w / 2 - 4, y, 8, 30);
-        g.font = 'bold 42px sans-serif'; g.textAlign = 'center';
-        g.fillText('27', w / 2, 110);
-      }, 1, 1);
-
+      // 8. Ribbed Shipping Container Texture (White base -> crisp tint via InstancedMesh color!)
       const texContainer = makeCanvasTex(128, 128, (g, w, h) => {
-        g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, w, h);
         for (let x = 0; x < w; x += 8) {
-          g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x, 0, 3, h);
-          g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(x + 3, 0, 2, h);
+          g.fillStyle = 'rgba(15,23,42,0.22)'; g.fillRect(x, 0, 3, h);
+          g.fillStyle = 'rgba(255,255,255,0.26)'; g.fillRect(x + 3, 0, 2, h);
         }
-        g.strokeStyle = 'rgba(0,0,0,0.36)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+        g.strokeStyle = 'rgba(15,23,42,0.42)'; g.lineWidth = 5; g.strokeRect(2, 2, w - 4, h - 4);
       }, 2, 1);
 
-      const texBillboard = makeCanvasTex(256, 128, (g, w, h) => {
-        const grad = g.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#1e293b'); grad.addColorStop(1, '#7c2d12');
-        g.fillStyle = grad; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#f59e0b'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
-        g.fillStyle = '#fde047'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
-        g.fillText('LS • BERMUDA', w / 2, 58);
-        g.fillStyle = '#f8fafc'; g.font = 'bold 16px sans-serif';
-        g.fillText('XSHOOT • EDITION', w / 2, 92);
+      // 9. Factory Corrugated Steel Wall
+      const texFactoryWall = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#94a3b8'; g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 12) {
+          g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(x, 0, 4, h);
+          g.fillStyle = 'rgba(30,41,59,0.18)'; g.fillRect(x + 8, 0, 3, h);
+        }
+        // Industrial hazard stripe + dark concrete base
+        g.fillStyle = '#475569'; g.fillRect(0, h - 54, w, 54);
+        g.fillStyle = '#f59e0b'; g.fillRect(0, h - 62, w, 8);
+      }, 2, 1);
+
+      // 10. Golden Goa Beach Sand + Bright Tropical Ocean Water
+      const texSand = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#ead5a6'; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 14) {
+          g.fillStyle = 'rgba(196,166,112,0.16)'; g.fillRect(0, y, w, 4);
+        }
+        for (let i = 0; i < 1800; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,250,235,0.40)' : 'rgba(170,138,88,0.24)';
+          g.fillRect((i * 61) % w, (i * 113) % h, 2, 2);
+        }
+      }, 12, 24);
+
+      const texOcean = makeCanvasTex(256, 256, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#0284c7');
+        gr.addColorStop(0.5, '#0ea5e9');
+        gr.addColorStop(1, '#0284c7');
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 170; i++) {
+          g.fillStyle = i % 3 === 0 ? 'rgba(224,242,254,0.34)' : 'rgba(56,189,248,0.36)';
+          g.fillRect((i * 53) % w, (i * 89) % h, 24 + (i % 38), 3);
+        }
+      }, 28, 28);
+
+      const texRock = makeCanvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = '#7c828a'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 60; i++) {
+          g.fillStyle = i % 3 === 0 ? 'rgba(82,118,52,0.28)' : (i % 2 === 0 ? 'rgba(165,172,180,0.25)' : 'rgba(48,54,62,0.28)');
+          g.beginPath(); g.arc((i * 37) % w, (i * 71) % h, 8 + (i % 16), 0, Math.PI * 2); g.fill();
+        }
+      }, 1, 1);
+
+      const texCrosswalk = makeCanvasTex(128, 128, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = 'rgba(248,250,252,0.90)';
+        for (let i = 20; i < w - 20; i += 14) {
+          g.fillRect(i, 2, 7, 14);
+          g.fillRect(i, h - 16, 7, 14);
+          g.fillRect(2, i, 14, 7);
+          g.fillRect(w - 16, i, 14, 7);
+        }
       }, 1, 1);
 
       /* =======================================================================
-         2. SHARED WORLD ARRAYS & GLOBAL GAMEPLAY HOOKS
+         2. SHARED WORLD ARRAYS & INDIAN TACTICAL ZONES
          ======================================================================= */
       const wallColliders   = [];
       const shootObstacles  = [];
@@ -303,74 +307,77 @@
 
       const MAP_ZONES = {
         grand: {
-          id: 'grand', name: 'LS • BERMUDA', tag: 'BIG MAP', isBig: true,
-          cx: 0, cz: 10, zoneR: 255, spawnRMin: 42, spawnRMax: 175,
-          lobbyPos: [0, 62], lobbyYaw: 0.14,
-          desc: 'Merged City + Bermuda • Open Houses, Peak Hills, Beach & Shipyard'
+          id: 'grand', name: 'BHARAT • BERMUDA', tag: 'BIG MAP', isBig: true,
+          cx: 0, cz: 0, zoneR: 245, spawnRMin: 40, spawnRMax: 165,
+          lobbyPos: [0, 34], lobbyYaw: 0.14,
+          desc: 'Full Tropical Island • Shimla Peak, Delhi Square, Goa Coast, Kolkata Mill & Mumbai Docks'
         },
-        downtown: {
-          id: 'downtown', name: 'DOWNTOWN LS', tag: 'SMALL MAP', isBig: false,
-          cx: 0, cz: 20, zoneR: 72, spawnRMin: 24, spawnRMax: 44,
-          lobbyPos: [0, 62], lobbyYaw: 0.14,
-          desc: '150m Helipad Tower, Glass Skyscrapers & Open Cover Houses'
+        delhi: {
+          id: 'delhi', name: 'DELHI SQUARE', tag: 'SMALL MAP', isBig: false,
+          cx: 0, cz: 0, zoneR: 68, spawnRMin: 22, spawnRMax: 44,
+          lobbyPos: [0, 34], lobbyYaw: 0.14,
+          desc: 'Central Town Crossroads • Open 2F Houses, Courtyard Cover & Watchtowers'
         },
-        vinewood: {
-          id: 'vinewood', name: 'PEAK • VINEWOOD', tag: 'SMALL MAP', isBig: false,
-          cx: 0, cz: -165, zoneR: 74, spawnRMin: 24, spawnRMax: 45,
-          lobbyPos: [0, -154], lobbyYaw: 0.14,
-          desc: 'Bermuda Peak 2-Floor Houses, Watchtowers & LOS SANTOS Sign'
+        shimla: {
+          id: 'shimla', name: 'SHIMLA PEAK', tag: 'SMALL MAP', isBig: false,
+          cx: 0, cz: -158, zoneR: 70, spawnRMin: 22, spawnRMax: 45,
+          lobbyPos: [0, -124], lobbyYaw: 0.14,
+          desc: 'High-Ground Hilltop • 2-Story Peak Mansion, Pine Woods, Boulders & Ziplines'
         },
-        vespucci: {
-          id: 'vespucci', name: 'VESPUCCI BEACH', tag: 'SMALL MAP', isBig: false,
-          cx: -175, cz: 40, zoneR: 68, spawnRMin: 22, spawnRMax: 42,
-          lobbyPos: [-162, 68], lobbyYaw: 0.18,
-          desc: 'Golden Beach, Promenade, Wooden Pier & Ferris Wheel'
+        goa: {
+          id: 'goa', name: 'GOA COAST', tag: 'SMALL MAP', isBig: false,
+          cx: -155, cz: 15, zoneR: 66, spawnRMin: 20, spawnRMax: 42,
+          lobbyPos: [-136, 46], lobbyYaw: 0.18,
+          desc: 'Golden Beach & Coastal Village • Palm Groves, Tropical Houses & Wooden Pier'
         },
-        eastls: {
-          id: 'eastls', name: 'BERMUDA VILLAGE', tag: 'SMALL MAP', isBig: false,
-          cx: 222, cz: 62, zoneR: 72, spawnRMin: 22, spawnRMax: 44,
-          lobbyPos: [208, 84], lobbyYaw: 0.16,
-          desc: 'Enterable 1F/2F Houses, Storm Canal, Bridges & Watchtowers'
+        kolkata: {
+          id: 'kolkata', name: 'KOLKATA MILL', tag: 'SMALL MAP', isBig: false,
+          cx: 165, cz: 10, zoneR: 70, spawnRMin: 22, spawnRMax: 44,
+          lobbyPos: [152, 46], lobbyYaw: 0.16,
+          desc: 'River Bridges, Walkable Steel Factory Warehouse & Village Compound'
         },
-        airport: {
-          id: 'airport', name: 'SHIPYARD & LSIA', tag: 'SMALL MAP', isBig: false,
-          cx: 10, cz: 240, zoneR: 76, spawnRMin: 24, spawnRMax: 46,
-          lobbyPos: [-68, 240], lobbyYaw: 0.14,
-          desc: 'Runway, Walkable Hangars, Stacked Containers & Port Cranes'
+        mumbai: {
+          id: 'mumbai', name: 'MUMBAI DOCKS', tag: 'SMALL MAP', isBig: false,
+          cx: 15, cz: 180, zoneR: 72, spawnRMin: 24, spawnRMax: 46,
+          lobbyPos: [0, 144], lobbyYaw: 0.14,
+          desc: 'Shipyard Container Yard, Open Walk-Through Hangars & Port Gantry Cranes'
         }
       };
 
       const MODE_ALLOWED_MAPS = {
-        br:       ['grand', 'downtown', 'vinewood', 'vespucci', 'eastls', 'airport'],
-        clash:    ['eastls', 'downtown', 'vinewood', 'vespucci', 'airport'],
-        training: ['eastls', 'downtown', 'vinewood', 'vespucci', 'airport', 'grand']
+        br:       ['grand', 'delhi', 'shimla', 'goa', 'kolkata', 'mumbai'],
+        clash:    ['delhi', 'shimla', 'goa', 'kolkata', 'mumbai'],
+        training: ['delhi', 'shimla', 'goa', 'kolkata', 'mumbai', 'grand']
       };
 
+      // Clean Indian Tactical Map Locations (Shown on Minimap, Fullmap & Plane Drop!)
       const INDIA_LOCATIONS = [
-        { name: 'Downtown LS',     x: 0,    z: 10,   major: true  },
-        { name: 'Peak Vinewood',   x: 0,    z: -185, major: true  },
-        { name: 'Vespucci Beach',  x: -175, z: 40,   major: true  },
-        { name: 'Del Perro Pier',  x: -245, z: 40,   major: false },
-        { name: 'LS Storm Canal',  x: 155,  z: 40,   major: false },
-        { name: 'Bermuda Village', x: 235,  z: 80,   major: true  },
-        { name: 'LSIA Airport',    x: -85,  z: 245,  major: true  },
-        { name: 'Shipyard Port',   x: 155,  z: 245,  major: true  }
+        { name: 'Delhi Square',   x: 0,    z: 0,    major: true  },
+        { name: 'Shimla Peak',    x: 0,    z: -162, major: true  },
+        { name: 'Goa Coast',      x: -162, z: 15,   major: true  },
+        { name: 'Kolkata Mill',   x: 168,  z: 10,   major: true  },
+        { name: 'Mumbai Docks',   x: 15,   z: 185,  major: true  },
+        { name: 'Jaipur Ridge',   x: -115, z: -135, major: false },
+        { name: 'Pune Hangar',    x: -60,  z: 182,  major: false },
+        { name: 'Kerala Pier',    x: -222, z: 15,   major: false }
       ];
 
-      // Loot anchor sites right inside enterable Bermuda houses & key plazas!
+      // Loot spawn anchor sites inside enterable houses & key plazas
       const HOUSE_SITES = [
-        { x: -28,  z: 68,   w: 10, d: 10 },
-        { x: 222,  z: 18,   w: 8,  d: 8  },
-        { x: 256,  z: 18,   w: 8,  d: 8  },
-        { x: 222,  z: 132,  w: 8,  d: 8  },
-        { x: 256,  z: 132,  w: 8,  d: 8  },
-        { x: 180,  z: 16,   w: 8,  d: 8  },
-        { x: -42,  z: -146, w: 8,  d: 8  },
-        { x: 46,   z: -146, w: 8,  d: 8  },
-        { x: -162, z: 22,   w: 10, d: 10 },
-        { x: -95,  z: 228,  w: 12, d: 10 },
-        { x: 135,  z: 230,  w: 12, d: 10 },
-        { x: 185,  z: 215,  w: 12, d: 10 }
+        { x: -34,  z: -30,  w: 10, d: 9 },
+        { x: 34,   z: -30,  w: 10, d: 9 },
+        { x: -34,  z: 34,   w: 10, d: 9 },
+        { x: 34,   z: 34,   w: 10, d: 9 },
+        { x: 0,    z: -164, w: 12, d: 10 },
+        { x: -38,  z: -152, w: 10, d: 9 },
+        { x: 38,   z: -152, w: 10, d: 9 },
+        { x: -150, z: -24,  w: 10, d: 9 },
+        { x: -150, z: 16,   w: 10, d: 9 },
+        { x: 168,  z: -28,  w: 14, d: 12 },
+        { x: 148,  z: 22,   w: 10, d: 9 },
+        { x: 186,  z: 22,   w: 10, d: 9 },
+        { x: -56,  z: 182,  w: 14, d: 12 },
+        { x: 84,   z: 182,  w: 14, d: 12 }
       ];
 
       function smoothstep(e0, e1, v) {
@@ -379,50 +386,67 @@
       }
 
       /* =======================================================================
-         3. TERRAIN HEIGHT & MULTI-LEVEL SUPPORT
+         3. SMOOTH ROLLING ISLAND TERRAIN HEIGHT & MULTI-LEVEL SUPPORT
          ======================================================================= */
-      const CANAL_BRIDGES_Z = [-40, 40, 120];
+      const RIVER_X = 112;
+      const RIVER_BRIDGES_Z = [0, 88];
 
       function getTerrainHeight(x, z) {
         let y = BASE_LAND_Y;
 
-        if (z < -80) {
-          const hillT = smoothstep(-80, -255, z);
-          const ridge = Math.sin(x * 0.016) * 0.5 + 0.5;
-          const sub   = Math.cos(x * 0.032 + z * 0.025) * 0.5 + 0.5;
-          const xFade = 1 - smoothstep(235, 315, Math.abs(x));
-          const northPeak = (34 + ridge * 11 + sub * 5) * hillT * (0.45 + 0.55 * xFade);
-          y += northPeak;
-          if (x < -200) {
-            const wDrop = smoothstep(-200, -255, x);
-            y = y * (1 - wDrop) + (WATER_LEVEL - 0.6) * wDrop;
-          }
-          return y;
+        // 1. Shimla Peak (North Hilltop Plateau — smooth climbable Bermuda Peak!)
+        if (z < -72) {
+          const zRise = smoothstep(-72, -142, z);
+          const xFade = 1 - smoothstep(145, 225, Math.abs(x));
+          const northDrop = 1 - smoothstep(-225, -268, z);
+          const ridgeUndulation = (Math.sin(x * 0.022) * 0.5 + 0.5) * 2.2;
+          // Flat buildable hilltop plateau around (0, -162) so houses sit evenly
+          const peakDist = Math.hypot(x, z + 160);
+          const plateauFactor = 1 - smoothstep(32, 68, peakDist);
+          const hillH = (12.0 + ridgeUndulation * (1 - plateauFactor * 0.85)) * zRise * xFade * northDrop;
+          y += hillH;
         }
 
-        if (x < -168) {
-          const beachT = smoothstep(-168, -214, x);
-          return BASE_LAND_Y * (1 - beachT) + (WATER_LEVEL - 0.8) * beachT;
-        }
+        // Gentle scenic rolling hills on Far NW (Jaipur Ridge) & Far NE
+        const nwDist = Math.hypot(x + 128, z + 132);
+        if (nwDist < 72) y += (1 - smoothstep(18, 72, nwDist)) * 6.5;
+        const neDist = Math.hypot(x - 165, z + 130);
+        if (neDist < 68) y += (1 - smoothstep(16, 68, neDist)) * 5.2;
 
-        if (z > 312) {
-          const sDrop = smoothstep(312, 340, z);
-          return BASE_LAND_Y * (1 - sDrop) + (WATER_LEVEL - 1.0) * sDrop;
-        }
-
-        if (z > -95 && z < 235) {
-          const dCanal = Math.abs(x - 155);
-          if (dCanal < 16) {
+        // 2. Scenic Blue River Channel at x = 112 (between Delhi Square & Kolkata Mill)
+        if (z > -130 && z < 155) {
+          const dRiv = Math.abs(x - RIVER_X);
+          if (dRiv < 18) {
             let onBridge = false;
-            for (let i = 0; i < CANAL_BRIDGES_Z.length; i++) {
-              if (Math.abs(z - CANAL_BRIDGES_Z[i]) < 8.4) { onBridge = true; break; }
+            for (let i = 0; i < RIVER_BRIDGES_Z.length; i++) {
+              if (Math.abs(z - RIVER_BRIDGES_Z[i]) < 7.8) { onBridge = true; break; }
             }
             if (!onBridge) {
-              const trenchT = 1 - smoothstep(9.5, 15.5, dCanal);
-              const zEndFade = smoothstep(-95, -80, z) * (1 - smoothstep(220, 235, z));
-              return BASE_LAND_Y - 5.0 * trenchT * zEndFade;
+              const trench = 1 - smoothstep(9.5, 17.5, dRiv);
+              const zFade = smoothstep(-130, -108, z) * (1 - smoothstep(132, 155, z));
+              y -= 3.6 * trench * zFade;
             }
           }
+        }
+
+        // 3. Goa Coast Western Golden Beach Slope down to Sea
+        if (x < -168) {
+          const wSlope = smoothstep(-168, -214, x);
+          y = y * (1 - wSlope) + (WATER_LEVEL - 0.75) * wSlope;
+        }
+
+        // 4. Outer Island Coastlines (East, North, South Ocean Drop)
+        if (x > 224) {
+          const eSlope = smoothstep(224, 266, x);
+          y = y * (1 - eSlope) + (WATER_LEVEL - 0.9) * eSlope;
+        }
+        if (z < -232) {
+          const nSlope = smoothstep(-232, -274, z);
+          y = y * (1 - nSlope) + (WATER_LEVEL - 0.9) * nSlope;
+        }
+        if (z > 236) {
+          const sSlope = smoothstep(236, 272, z);
+          y = y * (1 - sSlope) + (WATER_LEVEL - 1.0) * sSlope;
         }
 
         return y;
@@ -441,15 +465,46 @@
               const t = Math.max(0, Math.min(1, (x - p.minX) / Math.max(0.01, p.maxX - p.minX)));
               py = p.y0 + (p.y1 - p.y0) * t;
             }
-            if (currentY >= py - 1.35 && py > h) h = py;
+            if (currentY >= py - 1.45 && py > h) h = py;
           }
         }
         return h;
       }
 
       /* =======================================================================
-         4. COLLIDER, GEOMETRY & FREE FIRE ENTERABLE HOUSE BUILDERS
+         4. MATERIALS, COLLIDERS & FREE FIRE BERMUDA BUILDING ARCHITECTURES
          ======================================================================= */
+      function regBump(mat, scale) {
+        if (bumpMaterials && mat && mat.bumpMap) bumpMaterials.push({ mat, scale });
+        return mat;
+      }
+
+      const matGrass       = regBump(new THREE.MeshStandardMaterial({ map: texGrass, bumpMap: texGrass, bumpScale: 0.08, roughness: 0.92 }), 0.08);
+      const matRoad        = new THREE.MeshStandardMaterial({ map: texRoad, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const matCrosswalk   = new THREE.MeshStandardMaterial({ map: texCrosswalk, transparent: true, alphaTest: 0.2, depthWrite: false, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      const matConcrete    = new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.85 });
+      const matTileFloor   = new THREE.MeshStandardMaterial({ map: texTileFloor, roughness: 0.72 });
+      const matWallCream   = new THREE.MeshStandardMaterial({ map: texWallCream, roughness: 0.80 });
+      const matWallMint    = new THREE.MeshStandardMaterial({ map: texWallMint, roughness: 0.80 });
+      const matWallPeach   = new THREE.MeshStandardMaterial({ map: texWallPeach, roughness: 0.80 });
+      const matWallYellow  = new THREE.MeshStandardMaterial({ map: texWallYellow, roughness: 0.80 });
+      const matClayRoof    = new THREE.MeshStandardMaterial({ map: texClayRoof, roughness: 0.78 });
+      const matMetalRoof   = new THREE.MeshStandardMaterial({ map: texMetalRoof, roughness: 0.56, metalness: 0.34 });
+      const matFactoryWall = new THREE.MeshStandardMaterial({ map: texFactoryWall, roughness: 0.64, metalness: 0.26 });
+      const matWood        = new THREE.MeshStandardMaterial({ map: texWood, roughness: 0.84 });
+      const matCrate       = new THREE.MeshStandardMaterial({ map: texCrate, roughness: 0.84 });
+      const matContainer   = new THREE.MeshStandardMaterial({ map: texContainer, roughness: 0.55, metalness: 0.30 });
+      const matDarkMetal   = new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.42, metalness: 0.62 });
+      const matWhiteTrim   = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+      const matRedMetal    = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, metalness: 0.32 });
+      const matYellowTrim  = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.46, metalness: 0.24 });
+      const matShutter     = new THREE.MeshStandardMaterial({ color: 0x3b6c5a, roughness: 0.72 });
+      const matSand        = new THREE.MeshStandardMaterial({ map: texSand, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const matOcean       = new THREE.MeshStandardMaterial({ map: texOcean, roughness: 0.16, metalness: 0.28, envMapIntensity: 1.25 });
+      const matShallow     = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, depthWrite: false });
+      const matRock        = new THREE.MeshStandardMaterial({ map: texRock, roughness: 0.92 });
+      const matHedge       = new THREE.MeshStandardMaterial({ color: 0x3b7d2c, roughness: 0.88 });
+
       function registerBoxCollider(x, y, z, w, h, d, rotY = 0) {
         const c = Math.abs(Math.cos(rotY)), s = Math.abs(Math.sin(rotY));
         const ew = w * c + d * s;
@@ -481,9 +536,9 @@
         const run = isZ ? d : w;
         const len = Math.hypot(run, rise);
         const ang = Math.atan2(rise, run);
-        const geo = isZ ? new THREE.BoxGeometry(w, 0.45, len) : new THREE.BoxGeometry(len, 0.45, d);
+        const geo = isZ ? new THREE.BoxGeometry(w, 0.42, len) : new THREE.BoxGeometry(len, 0.42, d);
         const m = new THREE.Mesh(geo, mat);
-        m.position.set(cx, (yLow + yHigh) / 2 - 0.22, cz);
+        m.position.set(cx, (yLow + yHigh) / 2 - 0.20, cz);
         if (highDir === 'north') m.rotation.x = ang;
         else if (highDir === 'south') m.rotation.x = -ang;
         else if (highDir === 'west') m.rotation.z = -ang;
@@ -495,14 +550,14 @@
         if (isZ) {
           platforms.push({
             minX: cx - w / 2 - 0.25, maxX: cx + w / 2 + 0.25,
-            minZ: cz - d / 2 - 0.35, maxZ: cz + d / 2 + 0.35,
+            minZ: cz - d / 2 - 0.40, maxZ: cz + d / 2 + 0.40,
             rampZ: true,
             y0: highDir === 'north' ? yHigh : yLow,
             y1: highDir === 'north' ? yLow : yHigh
           });
         } else {
           platforms.push({
-            minX: cx - w / 2 - 0.35, maxX: cx + w / 2 + 0.35,
+            minX: cx - w / 2 - 0.40, maxX: cx + w / 2 + 0.40,
             minZ: cz - d / 2 - 0.25, maxZ: cz + d / 2 + 0.25,
             rampX: true,
             y0: highDir === 'west' ? yHigh : yLow,
@@ -511,149 +566,201 @@
         }
       }
 
-      function regBump(mat, scale) {
-        if (bumpMaterials && mat && mat.bumpMap) bumpMaterials.push({ mat, scale });
-        return mat;
+      // Compute clean foundation height across a building footprint so houses NEVER float on slopes!
+      function sampleGroundHeight(cx, cz, hw, hd) {
+        const c = getTerrainHeight(cx, cz);
+        const p1 = getTerrainHeight(cx - hw, cz - hd);
+        const p2 = getTerrainHeight(cx + hw, cz - hd);
+        const p3 = getTerrainHeight(cx - hw, cz + hd);
+        const p4 = getTerrainHeight(cx + hw, cz + hd);
+        return Math.max(c, (p1 + p2 + p3 + p4) * 0.25);
       }
 
-      // Bright Natural Free Fire + Los Santos Materials (100% Zero Black Bug!)
-      const matAsphalt4   = new THREE.MeshStandardMaterial({ map: texRoad4, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      const matAsphalt2   = new THREE.MeshStandardMaterial({ map: texRoad2, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const matCrosswalk  = new THREE.MeshStandardMaterial({ map: texCrosswalk, transparent: true, alphaTest: 0.2, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      const matSidewalk   = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xcbd2da, roughness: 0.88 });
-      const matConcrete   = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xbac2cc, roughness: 0.86 });
-      const matMarbleDeck = new THREE.MeshStandardMaterial({ map: texMarble, color: 0xeee8dc, roughness: 0.65 });
-      const matDarkMetal  = new THREE.MeshStandardMaterial({ color: 0x283240, roughness: 0.44, metalness: 0.62 });
-      const matWhiteTrim  = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xf4f1ea, roughness: 0.62 });
-      const matPoolWater  = new THREE.MeshStandardMaterial({ map: texOcean, color: 0x38bdf8, roughness: 0.16, metalness: 0.25 });
-      const matPierWood   = new THREE.MeshStandardMaterial({ map: texPierWood, color: 0xd4b28c, roughness: 0.84 });
-      const matContainer  = new THREE.MeshStandardMaterial({ map: texContainer, roughness: 0.60, metalness: 0.28 });
-      const matSkyBlue    = new THREE.MeshStandardMaterial({ map: texGlassBlue, roughness: 0.22, metalness: 0.56, envMapIntensity: 1.25 });
-      const matSkyDark    = new THREE.MeshStandardMaterial({ map: texGlassDark, roughness: 0.26, metalness: 0.52, envMapIntensity: 1.20 });
-      const matSkyBronze  = new THREE.MeshStandardMaterial({ map: texGlassBronze, roughness: 0.28, metalness: 0.50, envMapIntensity: 1.15 });
-      const matMaze       = new THREE.MeshStandardMaterial({ map: texMazeTower, roughness: 0.20, metalness: 0.60, envMapIntensity: 1.35 });
-      const matRoofTop    = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0x525d6b, roughness: 0.88 });
-      const matClayRoof   = new THREE.MeshStandardMaterial({ map: texBricks, color: 0xa64b2a, roughness: 0.84 });
-      const matHelipad    = new THREE.MeshStandardMaterial({ map: texHelipad, roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const matRedTrim    = new THREE.MeshStandardMaterial({ color: 0xb83232, roughness: 0.52 });
-      const matYellowTrim = new THREE.MeshStandardMaterial({ color: 0xd9a426, roughness: 0.48 });
-      const matGrass      = regBump(new THREE.MeshStandardMaterial({ map: texHills, color: 0xdce3c5, bumpMap: texHills, bumpScale: 0.08, roughness: 0.94 }), 0.08);
-      const matSand       = new THREE.MeshStandardMaterial({ map: texSand, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      const matOcean      = new THREE.MeshStandardMaterial({ map: texOcean, roughness: 0.18, metalness: 0.34, envMapIntensity: 1.25 });
-      const matTarmac     = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0x4b535e, roughness: 0.90 });
-      const matRunway     = new THREE.MeshStandardMaterial({ map: texRunway, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const matWarehouse  = new THREE.MeshStandardMaterial({ map: texBricks, color: 0xa6adb5, roughness: 0.84 });
-      const matBermudaWall= new THREE.MeshStandardMaterial({ map: texBricks, color: 0xe6dac6, roughness: 0.82 });
-      const matBermudaMint= new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xcfe0d2, roughness: 0.82 });
-      const matHedge      = new THREE.MeshStandardMaterial({ color: 0x3f6e33, roughness: 0.92 });
+      // ICONIC FREE FIRE BERMUDA ENTERABLE HOUSE (1F & 2F with Open Doors, Windows, Shutters, Stairs & Terracotta Roof!)
+      function addBermudaHouse(cx, cz, w = 11.8, d = 9.8, twoStory = false, wallMat = matWallCream, roofMat = matClayRoof) {
+        const gy = sampleGroundHeight(cx, cz, w * 0.45, d * 0.45);
+        const h1 = 4.1, t = 0.52;
+        const doorW = 3.0, winW = 2.6;
 
-      // FREE FIRE BERMUDA ENTERABLE HOUSE BUILDER (Open Doorways, Windows, Interior Cover & 2F Roof Ramp!)
-      function addEnterableBermudaHouse(cx, cz, w = 11.6, d = 9.6, twoStory = false, wallMat = matBermudaWall) {
-        const gy = getTerrainHeight(cx, cz);
-        const h1 = 4.0, t = 0.55;
-        const doorW = 2.8, winW = 2.6;
+        // Deep stone foundation plinth so slopes never leave ugly gaps under walls
+        addSolidBox(cx, gy - 1.15, cz, w + 0.6, 2.75, d + 0.6, matConcrete, false, false);
+        const floorY = gy + 0.24;
+        const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.08, d - 0.2), matTileFloor);
+        floorMesh.position.set(cx, floorY, cz);
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+        platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: floorY + 0.04 });
+        mapStructures.push({ x: cx, z: cz, w, d, color: twoStory ? '#e07a5f' : '#e9d8b4' });
 
-        // Raised concrete foundation + walkable floor
-        addSolidBox(cx, gy + 0.18, cz, w + 0.4, 0.36, d + 0.4, matMarbleDeck, false, false, '#dfd3be');
-        const floorY = gy + 0.36;
-        platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: floorY });
-
-        // Front Wall (+Z) with wide open doorway in center
+        // Front (+Z) & Back (-Z) walls with wide open run-through doorways
         const sideW = (w - doorW) / 2;
-        addSolidBox(cx - w / 2 + sideW / 2, floorY + h1 / 2, cz + d / 2, sideW, h1, t, wallMat, false, true);
-        addSolidBox(cx + w / 2 - sideW / 2, floorY + h1 / 2, cz + d / 2, sideW, h1, t, wallMat, false, true);
-        addSolidBox(cx, floorY + h1 - 0.55, cz + d / 2, doorW, 1.1, t, wallMat, false, false);
+        [-1, 1].forEach(sz => {
+          const wz = cz + sz * (d / 2);
+          addSolidBox(cx - w / 2 + sideW / 2, floorY + h1 / 2, wz, sideW, h1, t, wallMat, true, true);
+          addSolidBox(cx + w / 2 - sideW / 2, floorY + h1 / 2, wz, sideW, h1, t, wallMat, true, true);
+          addSolidBox(cx, floorY + h1 - 0.55, wz, doorW, 1.1, t, wallMat, false, false);
+          // Crisp wooden doorway header beam
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.5, 0.22, t + 0.16), matWood);
+          lintel.position.set(cx, floorY + h1 - 1.05, wz);
+          scene.add(lintel);
+        });
 
-        // Back Wall (-Z) with wide open back door (lets you run straight through like Free Fire houses!)
-        addSolidBox(cx - w / 2 + sideW / 2, floorY + h1 / 2, cz - d / 2, sideW, h1, t, wallMat, false, true);
-        addSolidBox(cx + w / 2 - sideW / 2, floorY + h1 / 2, cz - d / 2, sideW, h1, t, wallMat, false, true);
-        addSolidBox(cx, floorY + h1 - 0.55, cz - d / 2, doorW, 1.1, t, wallMat, false, false);
-
-        // Left (-X) & Right (+X) Walls with Open Shooting Windows (low sill = 1.05m for peek & cover!)
+        // Left (-X) & Right (+X) walls with Open Shooting Windows + Painted Wooden Shutters!
         const sideD = (d - winW) / 2;
         [-1, 1].forEach(sx => {
           const wx = cx + sx * (w / 2);
-          addSolidBox(wx, floorY + h1 / 2, cz - d / 2 + sideD / 2, t, h1, sideD, wallMat, false, true);
-          addSolidBox(wx, floorY + h1 / 2, cz + d / 2 - sideD / 2, t, h1, sideD, wallMat, false, true);
-          // Window sill (gives waist-high cover & lets bullets pass through the window!)
+          addSolidBox(wx, floorY + h1 / 2, cz - d / 2 + sideD / 2, t, h1, sideD, wallMat, true, true);
+          addSolidBox(wx, floorY + h1 / 2, cz + d / 2 - sideD / 2, t, h1, sideD, wallMat, true, true);
+          // Waist-high shooting sill
           addSolidBox(wx, floorY + 0.55, cz, t, 1.1, winW, wallMat, false, true);
-          // Window header
           addSolidBox(wx, floorY + h1 - 0.45, cz, t, 0.9, winW, wallMat, false, false);
+          // Decorative wooden window shutters flanking each window
+          [-1, 1].forEach(shDir => {
+            const sh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.75, 0.58), matShutter);
+            sh.position.set(wx + sx * (t * 0.55), floorY + 2.05, cz + shDir * (winW / 2 + 0.34));
+            scene.add(sh);
+          });
         });
 
-        // Interior Wooden Crate Cover inside house
-        addSolidBox(cx - w * 0.24, floorY + 0.6, cz - d * 0.16, 1.5, 1.2, 1.5, matPierWood, false, true);
+        // Interior tactical cover crate
+        cratePositions.push({ x: cx - w * 0.26, y: floorY + 0.62, z: cz - d * 0.16, s: 1.0 });
+        registerBoxCollider(cx - w * 0.26, floorY + 0.62, cz - d * 0.16, 1.25, 1.25, 1.25, 0);
 
         const roofY = floorY + h1;
         if (twoStory) {
-          // Walkable 2nd Floor Slab / Open Sniper Roof Terrace with Waist-High Parapet!
-          addSolidBox(cx, roofY + 0.2, cz, w + 0.4, 0.4, d + 0.4, matConcrete, false, false);
-          const deckY = roofY + 0.4;
+          // Walkable 2nd Floor Open Balcony + Sniper Parapet Walls + Shaded Penthouse Room!
+          addSolidBox(cx, roofY + 0.20, cz, w + 0.6, 0.42, d + 0.6, matConcrete, true, false);
+          const deckY = roofY + 0.42;
           platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: deckY });
 
-          // Waist-high rooftop cover walls (leaving east ramp opening clear!)
-          addSolidBox(cx, deckY + 0.55, cz - d / 2, w, 1.1, 0.4, wallMat, false, false);
-          addSolidBox(cx, deckY + 0.55, cz + d / 2, w, 1.1, 0.4, wallMat, false, false);
-          addSolidBox(cx - w / 2, deckY + 0.55, cz, 0.4, 1.1, d, wallMat, false, false);
-          // Mini upper room shelter on west half of roof
-          addSolidBox(cx - w * 0.22, deckY + 1.6, cz - d * 0.15, w * 0.42, 3.2, d * 0.52, wallMat, false, false);
-          const miniRoof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, 0.35, d * 0.58), matClayRoof);
-          miniRoof.position.set(cx - w * 0.22, deckY + 3.35, cz - d * 0.15);
-          scene.add(miniRoof);
+          // Waist-high rooftop cover parapets (leaving East ramp entry wide open!)
+          addSolidBox(cx, deckY + 0.55, cz - d / 2, w, 1.1, 0.38, wallMat, false, false);
+          addSolidBox(cx, deckY + 0.55, cz + d / 2, w, 1.1, 0.38, wallMat, false, false);
+          addSolidBox(cx - w / 2, deckY + 0.55, cz, 0.38, 1.1, d, wallMat, false, false);
+
+          // Upper open-front shelter room on West half of roof
+          const ux = cx - w * 0.22, uz = cz - d * 0.12, uw = w * 0.44, ud = d * 0.58;
+          addSolidBox(ux - uw / 2, deckY + 1.65, uz, 0.42, 3.3, ud, wallMat, true, false);
+          addSolidBox(ux, deckY + 1.65, uz - ud / 2, uw, 3.3, 0.42, wallMat, true, false);
+          addSolidBox(ux, deckY + 1.65, uz + ud / 2, uw, 3.3, 0.42, wallMat, true, false);
+          // Pitched terracotta roof over upper shelter
+          const uRoof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(uw, ud) * 0.78, 1.9, 4), roofMat);
+          uRoof.rotation.y = Math.PI / 4;
+          uRoof.position.set(ux, deckY + 4.2, uz);
+          uRoof.castShadow = !isLowEndDevice;
+          scene.add(uRoof);
 
           // Exterior Walkable Staircase Ramp on East side up to 2nd Floor!
-          addRamp(cx + w / 2 + 1.5, cz, 2.4, d - 1.2, floorY, deckY, 'north', matPierWood);
+          addRamp(cx + w / 2 + 1.45, cz, 2.5, d - 1.0, floorY, deckY, 'north', matWood);
+          // Handrail on outer edge of ramp
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, d - 1.2), matWood);
+          rail.position.set(cx + w / 2 + 2.65, (floorY + deckY) * 0.5 + 0.5, cz);
+          scene.add(rail);
         } else {
-          // Sloped Bermuda Terracotta Roof (Walkable via Jump Tire or Ramp)
-          addSolidBox(cx, roofY + 0.18, cz, w + 0.6, 0.36, d + 0.6, matClayRoof, false, false);
-          const pitchRoof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 2.2, 4), matClayRoof);
+          // Overhanging Sloped Bermuda Terracotta Roof (Walkable via Jump Tire!)
+          addSolidBox(cx, roofY + 0.18, cz, w + 0.9, 0.34, d + 0.9, matWood, false, false);
+          const pitchRoof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 2.35, 4), roofMat);
           pitchRoof.rotation.y = Math.PI / 4;
-          pitchRoof.position.set(cx, roofY + 1.45, cz);
+          pitchRoof.position.set(cx, roofY + 1.52, cz);
+          pitchRoof.castShadow = !isLowEndDevice;
           scene.add(pitchRoof);
-          platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: roofY + 0.38 });
+          platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: roofY + 0.36 });
         }
       }
 
-      // CLASSIC FREE FIRE WOODEN SNIPER WATCHTOWER (Walkable Ramp + Covered Top!)
+      // CLASSIC FREE FIRE WOODEN SNIPER WATCHTOWER (Walkable Ramp + 3-Side Cover + Pitched Roof!)
       function addWatchtower(cx, cz) {
         const gy = getTerrainHeight(cx, cz);
-        const topY = gy + 4.8;
-        // 4 Wooden Corner Stilts
+        const topY = gy + 4.7;
         [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([ox, oz]) => {
-          addSolidBox(cx + ox, gy + 2.4, cz + oz, 0.36, 4.8, 0.36, matPierWood, false, true);
+          addSolidBox(cx + ox, gy + 2.35, cz + oz, 0.36, 5.2, 0.36, matWood, true, true);
         });
-        // Lookout Floor + Half-Wall Sniper Cover
-        addSolidBox(cx, topY - 0.18, cz, 5.0, 0.36, 5.0, matPierWood, false, false, '#a16207');
-        platforms.push({ minX: cx - 2.6, maxX: cx + 2.6, minZ: cz - 2.6, maxZ: cz + 2.6, y: topY });
-        addSolidBox(cx, topY + 0.55, cz - 2.35, 4.8, 1.1, 0.25, matPierWood, false, false);
-        addSolidBox(cx - 2.35, topY + 0.55, cz, 0.25, 1.1, 4.8, matPierWood, false, false);
-        addSolidBox(cx + 2.35, topY + 0.55, cz, 0.25, 1.1, 4.8, matPierWood, false, false);
-        // Canopy Roof
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.4, 4), matClayRoof);
+        addSolidBox(cx, topY - 0.18, cz, 5.1, 0.36, 5.1, matWood, true, false, '#b45309');
+        platforms.push({ minX: cx - 2.65, maxX: cx + 2.65, minZ: cz - 2.65, maxZ: cz + 2.65, y: topY });
+        addSolidBox(cx, topY + 0.55, cz - 2.38, 4.9, 1.1, 0.24, matWood, false, false);
+        addSolidBox(cx - 2.38, topY + 0.55, cz, 0.24, 1.1, 4.9, matWood, false, false);
+        addSolidBox(cx + 2.38, topY + 0.55, cz, 0.24, 1.1, 4.9, matWood, false, false);
+        // 4 upper corner canopy posts + pitched terracotta canopy
+        [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([ox, oz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 0.22), matWood);
+          post.position.set(cx + ox, topY + 1.4, cz + oz);
+          scene.add(post);
+        });
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(4.0, 1.5, 4), matClayRoof);
         cap.rotation.y = Math.PI / 4;
-        cap.position.set(cx, topY + 3.4, cz);
+        cap.position.set(cx, topY + 3.55, cz);
+        cap.castShadow = !isLowEndDevice;
         scene.add(cap);
-        // Walkable South Ramp up into Watchtower!
-        addRamp(cx, cz + 4.8, 2.0, 4.6, gy + 0.1, topY, 'north', matPierWood);
+        addRamp(cx, cz + 4.8, 2.1, 4.6, gy + 0.08, topY, 'north', matWood);
       }
 
-      // Instanced Prop Collectors
-      const palmPositions      = [];
+      // OPEN WALK-THROUGH BERMUDA HANGAR / FACTORY WAREHOUSE (Zero solid boxes!)
+      function addOpenHangar(cx, cz, w = 26, d = 18, withCatwalk = true) {
+        const gy = sampleGroundHeight(cx, cz, w * 0.45, d * 0.45);
+        const h = 9.2, t = 0.72;
+        addSolidBox(cx, gy - 0.6, cz, w + 0.6, 1.5, d + 0.6, matConcrete, false, false, '#64748b');
+        const flY = gy + 0.16;
+        platforms.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, y: flY });
+
+        // Left & Right industrial steel walls (Front +Z and Back -Z stay WIDE OPEN for fighting & vehicles!)
+        addSolidBox(cx - w / 2, flY + h / 2, cz, t, h, d, matFactoryWall, true, true);
+        addSolidBox(cx + w / 2, flY + h / 2, cz, t, h, d, matFactoryWall, true, true);
+
+        // Curved corrugated steel hangar arch roof
+        const arch = new THREE.Mesh(
+          new THREE.CylinderGeometry(w / 2, w / 2, d + 0.6, 14, 1, false, 0, Math.PI),
+          matMetalRoof
+        );
+        arch.rotation.x = Math.PI / 2;
+        arch.rotation.z = Math.PI / 2;
+        arch.scale.set(0.28, 1, 1);
+        arch.position.set(cx, flY + h, cz);
+        arch.castShadow = !isLowEndDevice;
+        scene.add(arch);
+
+        // Interior tactical cover crates & barrels
+        cratePositions.push({ x: cx - 5.5, y: flY + 0.62, z: cz - 3.0, s: 1.05 });
+        cratePositions.push({ x: cx + 5.5, y: flY + 0.62, z: cz + 3.2, s: 1.05 });
+        registerBoxCollider(cx - 5.5, flY + 0.62, cz - 3.0, 1.35, 1.35, 1.35, 0);
+        registerBoxCollider(cx + 5.5, flY + 0.62, cz + 3.2, 1.35, 1.35, 1.35, 0);
+        barrelPositions.push({ x: cx - 3.8, y: flY + 0.58, z: cz - 2.6 });
+        barrelPositions.push({ x: cx + 3.8, y: flY + 0.58, z: cz + 2.6 });
+
+        if (withCatwalk) {
+          // Elevated Interior Sniper Catwalk along the West Wall + Ramp!
+          const catY = flY + 4.2;
+          addSolidBox(cx - w / 2 + 2.2, catY - 0.16, cz - 1.5, 3.6, 0.32, d - 5.0, matDarkMetal, false, false);
+          platforms.push({ minX: cx - w / 2 + 0.4, maxX: cx - w / 2 + 4.0, minZ: cz - d / 2 + 1.0, maxZ: cz + d / 2 - 4.0, y: catY });
+          addRamp(cx - w / 2 + 2.2, cz + d / 2 - 1.8, 2.4, 4.6, flY, catY, 'north', matWood);
+        }
+      }
+
+      // Low Bermuda Compound Brick Cover Wall (great for peek-and-shoot!)
+      function addCompoundWall(cx, cz, len, rot90 = false) {
+        const gy = getTerrainHeight(cx, cz);
+        const w = rot90 ? 0.55 : len;
+        const d = rot90 ? len : 0.55;
+        addSolidBox(cx, gy + 0.78, cz, w, 1.56, d, matWallCream, false, true);
+      }
+
+      // Instanced Prop Collectors (All rendered in ultra-fast batches for 60 FPS!)
       const pinePositions      = [];
-      const hedgePositions     = [];
+      const palmPositions      = [];
+      const broadleafPositions = [];
+      const bushPositions      = [];
+      const boulderPositions   = [];
+      const cratePositions     = [];
+      const barrelPositions    = [];
       const fencePositions     = [];
-      const streetlightItems   = [];
-      const hydrantPositions   = [];
-      const trafficLightItems  = [];
-      const acUnitPositions    = [];
+      const hedgePositions     = [];
+      const lampItems          = [];
       const containerInstances = [];
-      const pillarPositions    = [];
 
       /* =======================================================================
-         5. BASE TERRAIN MESH, OCEAN & MINIMAP ZONE PLATES
+         5. BASE TERRAIN MESH, TURQUOISE OCEAN & COASTAL SAND STRIP
          ======================================================================= */
-      const terrainSeg = isLowEndDevice ? 88 : 116;
-      const terrainGeo = new THREE.PlaneGeometry(MAP_HALF * 2.12, MAP_HALF * 2.12, terrainSeg, terrainSeg);
+      const terrainSeg = isLowEndDevice ? 84 : 112;
+      const terrainGeo = new THREE.PlaneGeometry(MAP_HALF * 2.15, MAP_HALF * 2.15, terrainSeg, terrainSeg);
       terrainGeo.rotateX(-Math.PI / 2);
       const tPos = terrainGeo.attributes.position;
       for (let i = 0; i < tPos.count; i++) {
@@ -664,655 +771,519 @@
       terrainMesh.receiveShadow = true;
       scene.add(terrainMesh);
 
+      // Vibrant Tropical Ocean Plane
       const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), matOcean);
       oceanMesh.rotation.x = -Math.PI / 2;
-      oceanMesh.position.set(-140, WATER_LEVEL, 40);
+      oceanMesh.position.set(0, WATER_LEVEL, 0);
       scene.add(oceanMesh);
 
-      mapStructures.push({ x: -285, z: 30,  w: 170, d: 640, color: '#0ea5e9' });
-      mapStructures.push({ x: -178, z: 60,  w: 68,  d: 390, color: '#decba4' });
-      mapStructures.push({ x: 0,    z: 30,  w: 280, d: 220, color: '#475569' });
-      mapStructures.push({ x: 155,  z: 70,  w: 24,  d: 330, color: '#1e3a5f' });
-      mapStructures.push({ x: -75,  z: 245, w: 205, d: 145, color: '#475569' });
-      mapStructures.push({ x: 155,  z: 245, w: 200, d: 145, color: '#64748b' });
+      // Turquoise Shallow Water Ring hugging the island beach edge
+      const shallowRing = new THREE.Mesh(new THREE.RingGeometry(212, 264, 48), matShallow);
+      shallowRing.rotation.x = -Math.PI / 2;
+      shallowRing.position.set(-14, WATER_LEVEL + 0.08, 6);
+      scene.add(shallowRing);
+
+      // Minimap water/beach/port tint plates
+      mapStructures.push({ x: -248, z: 10,  w: 104, d: 520, color: '#0ea5e9' });
+      mapStructures.push({ x: -182, z: 10,  w: 44,  d: 390, color: '#ead5a6' });
+      mapStructures.push({ x: 112,  z: 12,  w: 22,  d: 270, color: '#0284c7' });
+      mapStructures.push({ x: 15,   z: 190, w: 200, d: 98,  color: '#94a3b8' });
 
       /* =======================================================================
-         6. ROAD NETWORK, SIDEWALKS, INTERSECTIONS & TRAFFIC WAYPOINTS
+         6. MAIN PAVED HIGHWAY NETWORK (MATCHES MINIMAP CROSSROADS 100%!)
          ======================================================================= */
-      const nsAvenues = [-112, -56, 0, 56, 112];
-      const ewAvenues = [-72, -16, 40, 96, 144];
-
-      const downtownPad = new THREE.Mesh(new THREE.BoxGeometry(276, 0.16, 232), matSidewalk);
-      downtownPad.position.set(0, BASE_LAND_Y + 0.04, 34);
-      downtownPad.receiveShadow = true;
-      scene.add(downtownPad);
-      platforms.push({ minX: -138, maxX: 138, minZ: -82, maxZ: 150, y: BASE_LAND_Y + 0.12 });
-
-      nsAvenues.forEach(ax => {
-        const len = 232;
-        const r = new THREE.Mesh(new THREE.PlaneGeometry(16, len), matAsphalt4);
-        r.rotation.x = -Math.PI / 2;
-        r.position.set(ax, BASE_LAND_Y + 0.16, 34);
-        r.receiveShadow = true;
-        scene.add(r);
-        mapStructures.push({ x: ax, z: 34, w: 15, d: len, color: '#1f2937' });
-        for (let z = -66; z <= 136; z += 28) {
-          if (ewAvenues.some(ez => Math.abs(z - ez) < 13)) continue;
-          streetlightItems.push({ x: ax - 9.2, y: BASE_LAND_Y + 0.12, z, ry: Math.PI / 2 });
-          streetlightItems.push({ x: ax + 9.2, y: BASE_LAND_Y + 0.12, z, ry: -Math.PI / 2 });
-          if ((Math.abs(z) % 56) < 28) {
-            palmPositions.push({ x: ax - 10.6, y: BASE_LAND_Y + 0.12, z: z + 8, s: 1.05 });
-            palmPositions.push({ x: ax + 10.6, y: BASE_LAND_Y + 0.12, z: z - 8, s: 1.0 });
-          }
-        }
-      });
-
-      ewAvenues.forEach(az => {
-        const isBridgeAve = (az === 40 || az === -16 || az === 96);
-        const startX = -152;
-        const endX   = 137;
-        const len    = endX - startX;
-        const cx     = (startX + endX) / 2;
-        const r = new THREE.Mesh(new THREE.PlaneGeometry(16, len), matAsphalt4);
-        r.rotation.x = -Math.PI / 2;
-        r.rotation.z = Math.PI / 2;
-        r.position.set(cx, BASE_LAND_Y + 0.22, az);
-        r.receiveShadow = true;
-        scene.add(r);
-        mapStructures.push({ x: cx, z: az, w: len, d: 15, color: '#1f2937' });
-        if (isBridgeAve) {
-          for (let x = -132; x <= 128; x += 36) {
-            if (nsAvenues.some(nx => Math.abs(x - nx) < 13)) continue;
-            hydrantPositions.push({ x, y: BASE_LAND_Y + 0.12, z: az + 9.4 });
-          }
-        }
-      });
-
-      nsAvenues.forEach(ax => {
-        ewAvenues.forEach(az => {
-          const cw = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 17.2), matCrosswalk);
-          cw.rotation.x = -Math.PI / 2;
-          cw.position.set(ax, BASE_LAND_Y + 0.28, az);
-          scene.add(cw);
-          trafficLightItems.push({ x: ax + 9.2, y: BASE_LAND_Y + 0.12, z: az + 9.2, ry: Math.PI });
-          trafficLightItems.push({ x: ax - 9.2, y: BASE_LAND_Y + 0.12, z: az - 9.2, ry: 0 });
-          window.roadWaypoints.push({ x: ax, y: BASE_LAND_Y + 0.22, z: az, zone: 'downtown' });
-        });
-      });
-
-      /* =======================================================================
-         7. ZONE 1: DOWNTOWN LOS SANTOS + CENTRAL PARK OPEN BERMUDA HOUSE
-         ======================================================================= */
-      function buildDowntown() {
-        const gy = BASE_LAND_Y;
-        const skyMats = [matSkyBlue, matSkyDark, matSkyBronze];
-
-        // ICONIC 150m MAZE BANK TOWER
-        const mx = 28, mz = 12;
-        addSolidBox(mx, gy + 1.5, mz, 28, 3.0, 28, matMarbleDeck, false, true, '#94a3b8');
-        platforms.push({ minX: mx - 14, maxX: mx + 14, minZ: mz - 14, maxZ: mz + 14, y: gy + 3.0 });
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10.6, 144, 22), matMaze);
-        shaft.position.set(mx, gy + 3 + 72, mz);
-        shaft.castShadow = !isLowEndDevice;
-        shaft.receiveShadow = true;
-        scene.add(shaft);
-        shootObstacles.push(shaft); cameraObstacles.push(shaft);
-        registerBoxCollider(mx, gy + 75, mz, 19.6, 148, 19.6, 0);
-        mapStructures.push({ x: mx, z: mz, w: 22, d: 22, color: '#facc15' });
-
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 9.8, 5.5, 22), matMarbleDeck);
-        crown.position.set(mx, gy + 147.5, mz);
-        const redRim = new THREE.Mesh(new THREE.CylinderGeometry(12.4, 12.4, 1.1, 22), matRedTrim);
-        redRim.position.set(mx, gy + 150.4, mz);
-        const helipad = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 11.4, 0.3, 22), matHelipad);
-        helipad.position.set(mx, gy + 151.05, mz);
-        scene.add(crown, redRim, helipad);
-        platforms.push({ minX: mx - 11.5, maxX: mx + 11.5, minZ: mz - 11.5, maxZ: mz + 11.5, y: gy + 151.2 });
-
-        const blockCentersX = [-84, -28, 28, 84];
-        const blockCentersZ = [-44, 12, 68, 120];
-        let bIdx = 0;
-
-        blockCentersX.forEach(bx => {
-          blockCentersZ.forEach(bz => {
-            if (bx === 28 && bz === 12) return;
-            if (bx === -28 && bz === 68) {
-              // Downtown Park with Bermuda-Style Open 2-Story House + Hedges!
-              addSolidBox(bx, gy + 0.18, bz, 32, 0.36, 32, matMarbleDeck, false, false, '#4ade80');
-              addEnterableBermudaHouse(bx, bz, 12.0, 10.0, true, matBermudaMint);
-              hedgePositions.push({ x: bx - 13, y: gy + 0.7, z: bz - 12, ry: 0 }, { x: bx + 13, y: gy + 0.7, z: bz + 12, ry: 0 });
-              palmPositions.push({ x: bx - 12, y: gy + 0.36, z: bz + 12, s: 1.05 }, { x: bx + 12, y: gy + 0.36, z: bz - 12, s: 1.05 });
-              return;
-            }
-            if (bx === 28 && bz === 68) {
-              // Open Tactical Square with Watchtower + Low Cover Fences
-              addSolidBox(bx, gy + 0.18, bz, 30, 0.36, 30, matMarbleDeck, false, false, '#86efac');
-              addWatchtower(bx, bz);
-              fencePositions.push({ x: bx - 10, y: gy + 0.7, z: bz + 8, ry: 0 }, { x: bx + 10, y: gy + 0.7, z: bz - 8, ry: Math.PI / 2 });
-              return;
-            }
-
-            bIdx++;
-            const subOffsets = (bIdx % 2 === 0)
-              ? [[-9.5, -7.2, 14.5, 13.5], [9.5, 7.2, 14.5, 13.5]]
-              : [[0, 0, 25, 22]];
-
-            subOffsets.forEach(([ox, oz, bw, bd], si) => {
-              const distCenter = Math.hypot(bx + ox, bz + oz);
-              const baseH = distCenter < 75 ? 80 : 44;
-              const h = baseH + ((bIdx * 23 + si * 19) % 44);
-              const mat = skyMats[(bIdx + si) % skyMats.length];
-              const tx = bx + ox, tz = bz + oz;
-
-              addSolidBox(tx, gy + h / 2, tz, bw, h, bd, mat, true, true, '#60a5fa');
-              const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.5, 0.9, bd + 0.5), matRoofTop);
-              cap.position.set(tx, gy + h + 0.4, tz);
-              scene.add(cap);
-              platforms.push({ minX: tx - bw / 2, maxX: tx + bw / 2, minZ: tz - bd / 2, maxZ: tz + bd / 2, y: gy + h + 0.85 });
-
-              let topY = gy + h + 0.85;
-              if (h > 72) {
-                const sh = 12 + (bIdx % 10);
-                addSolidBox(tx, topY + sh / 2, tz, bw * 0.68, sh, bd * 0.68, mat, false, false);
-                topY += sh;
-              }
-
-              acUnitPositions.push({ x: tx - bw * 0.18, y: topY + 0.9, z: tz + bd * 0.12 });
-              acUnitPositions.push({ x: tx + bw * 0.16, y: topY + 0.9, z: tz - bd * 0.14 });
-
-              if (h < 78 && (bIdx + si) % 3 === 0) {
-                const bb = new THREE.Mesh(
-                  new THREE.BoxGeometry(11.5, 5.2, 0.5),
-                  new THREE.MeshBasicMaterial({ map: texBillboard })
-                );
-                bb.position.set(tx, topY + 3.4, tz + bd * 0.36);
-                scene.add(bb);
-              }
-            });
-          });
-        });
-
-        addVendingMachine(-10, 48, 0, gy + 0.12);
-        addVendingMachine(44, -24, Math.PI, gy + 0.12);
-        addJumpTire(11, 20, gy + 0.12);
-        addJumpTire(-10, -24, gy + 0.12);
-      }
-
-      /* =======================================================================
-         8. ZONE 2: PEAK • VINEWOOD HILLS (BRIGHT SIGN + ENTERABLE PEAK HOUSES!)
-         ======================================================================= */
-      function buildVinewoodHills() {
-        const FONT_5X7 = {
-          L: ['10000','10000','10000','10000','10000','10000','11111'],
-          O: ['01110','10001','10001','10001','10001','10001','01110'],
-          S: ['01111','10000','10000','01110','00001','00001','11110'],
-          A: ['01110','10001','10001','11111','10001','10001','10001'],
-          N: ['10001','11001','10101','10011','10001','10001','10001'],
-          T: ['11111','00100','00100','00100','00100','00100','00100']
-        };
-        const word = 'LOS SANTOS';
-        const signGroup = new THREE.Group();
-        // Crisp bright white sign with subtle self-illumination so it NEVER appears dark/black!
-        const signMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x64748b, emissiveIntensity: 0.25, roughness: 0.35 });
-
-        const voxel = 2.0;
-        const letterStep = 13.0;
-        const startX = -((word.length - 1) * letterStep) / 2;
-        const signZ = -228;
-
-        for (let li = 0; li < word.length; li++) {
-          const ch = word[li];
-          const grid = FONT_5X7[ch];
-          if (!grid) continue;
-          const lx = startX + li * letterStep;
-          const baseH = getTerrainHeight(lx, signZ) + 1.5;
-
-          const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 0.6), matDarkMetal);
-          strutL.position.set(lx - 3.2, baseH + 3.5, signZ - 1.2);
-          const strutR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 0.6), matDarkMetal);
-          strutR.position.set(lx + 3.2, baseH + 3.5, signZ - 1.2);
-          signGroup.add(strutL, strutR);
-
-          for (let r = 0; r < 7; r++) {
-            for (let c = 0; c < 5; c++) {
-              if (grid[r][c] === '1') {
-                const bx = new THREE.Mesh(new THREE.BoxGeometry(voxel, voxel, 1.3), signMat);
-                bx.position.set(lx + (c - 2) * voxel, baseH + (6 - r) * voxel + 2.0, signZ);
-                signGroup.add(bx);
-              }
-            }
-          }
-        }
-        scene.add(signGroup);
-        mapStructures.push({ x: 0, z: signZ, w: 126, d: 6, color: '#ffffff' });
-
-        // Winding Hill Road
-        const splinePts = [
-          new THREE.Vector3(-125, 0, -82),
-          new THREE.Vector3(-95,  0, -130),
-          new THREE.Vector3(-35,  0, -154),
-          new THREE.Vector3(38,   0, -148),
-          new THREE.Vector3(105,  0, -172),
-          new THREE.Vector3(155,  0, -120),
-          new THREE.Vector3(112,  0, -82)
-        ];
-        const hillCurve = new THREE.CatmullRomCurve3(splinePts);
-        const segs = 68, roadHalfW = 5.0;
-        const rVerts = [], rUVs = [], rIndices = [];
+      function buildRoadRibbon(points, halfW = 5.6, yOff = 0.24) {
+        const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], 0, p[1])));
+        const segs = Math.max(18, Math.round(curve.getLength() / 6.5));
+        const verts = [], uvs = [], idx = [];
         for (let i = 0; i <= segs; i++) {
           const t = i / segs;
-          const pt = hillCurve.getPoint(t);
-          const tan = hillCurve.getTangent(t);
+          const pt = curve.getPoint(t);
+          const tan = curve.getTangent(t);
           const nx = -tan.z, nz = tan.x;
           const nl = Math.hypot(nx, nz) || 1;
-          const lx = pt.x + (nx / nl) * roadHalfW, lz = pt.z + (nz / nl) * roadHalfW;
-          const rx = pt.x - (nx / nl) * roadHalfW, rz = pt.z - (nz / nl) * roadHalfW;
-          const ly = getTerrainHeight(lx, lz) + 0.28;
-          const ry = getTerrainHeight(rx, rz) + 0.28;
-          rVerts.push(lx, ly, lz, rx, ry, rz);
-          rUVs.push(0, t * 18, 1, t * 18);
+          const lx = pt.x + (nx / nl) * halfW, lz = pt.z + (nz / nl) * halfW;
+          const rx = pt.x - (nx / nl) * halfW, rz = pt.z - (nz / nl) * halfW;
+          const ly = Math.max(BASE_LAND_Y, getTerrainHeight(lx, lz)) + yOff;
+          const ry = Math.max(BASE_LAND_Y, getTerrainHeight(rx, rz)) + yOff;
+          verts.push(lx, ly, lz, rx, ry, rz);
+          const vCoord = (curve.getLength() / 16) * t;
+          uvs.push(0, vCoord, 1, vCoord);
           if (i < segs) {
             const b = i * 2;
-            rIndices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
           }
-          if (i % 8 === 0) {
-            window.roadWaypoints.push({ x: pt.x, y: (ly + ry) / 2, z: pt.z, zone: 'vinewood' });
-            mapStructures.push({ x: pt.x, z: pt.z, w: 9, d: 9, color: '#374151' });
+          if (i % 6 === 0) {
+            window.roadWaypoints.push({ x: pt.x, y: (ly + ry) * 0.5, z: pt.z });
           }
         }
-        const hillRoadGeo = new THREE.BufferGeometry();
-        hillRoadGeo.setAttribute('position', new THREE.Float32BufferAttribute(rVerts, 3));
-        hillRoadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUVs, 2));
-        hillRoadGeo.setIndex(rIndices);
-        hillRoadGeo.computeVertexNormals();
-        const hillRoadMesh = new THREE.Mesh(hillRoadGeo, matAsphalt2);
-        hillRoadMesh.receiveShadow = true;
-        scene.add(hillRoadMesh);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, matRoad);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      }
 
-        // FREE FIRE BERMUDA PEAK ENTERABLE 2-FLOOR HOUSES + WATCHTOWERS ON HILLSIDE!
-        addEnterableBermudaHouse(-42, -146, 12.0, 9.6, true, matBermudaWall);
-        addEnterableBermudaHouse(46,  -146, 12.0, 9.6, true, matBermudaMint);
-        addEnterableBermudaHouse(-98, -118, 10.6, 8.8, false, matBermudaWall);
-        addEnterableBermudaHouse(86,  -118, 10.6, 8.8, false, matBermudaWall);
-        addWatchtower(-12, -184);
-        addWatchtower(72,  -176);
+      // Main North-South Highway (x = 0: Mumbai Docks <-> Delhi Square <-> Shimla Peak)
+      buildRoadRibbon([[0, 210], [0, 120], [0, 45], [0, -45], [0, -110], [0, -142]], 5.6, 0.22);
+      // Main East-West Highway (z = 0: Goa Coast <-> Delhi Square <-> River Bridge <-> Kolkata Mill)
+      buildRoadRibbon([[-164, 0], [-90, 0], [-20, 0], [50, 0], [96, 0]], 5.6, 0.26);
+      buildRoadRibbon([[128, 0], [168, 0], [208, 0]], 5.6, 0.26);
+      // Scenic South-East & West Loop Roads
+      buildRoadRibbon([[-132, 0], [-128, 92], [-80, 148], [0, 148], [94, 148], [156, 118], [168, 45], [168, 0]], 4.8, 0.20);
+      buildRoadRibbon([[-132, 0], [-126, -86], [-72, -138], [0, -142], [72, -138], [148, -96], [168, -42]], 4.6, 0.20);
 
-        // Luxury Infinity Pool Villa at West & East Ridge
-        [{ x: -135, z: -162 }, { x: 144, z: -162 }].forEach(v => {
-          const vy = getTerrainHeight(v.x, v.z);
-          addSolidBox(v.x, vy - 2.2, v.z, 22, 6.2, 16, matMarbleDeck, false, true, '#cbd5e1');
-          const deckY = vy + 0.9;
-          platforms.push({ minX: v.x - 11, maxX: v.x + 11, minZ: v.z - 8, maxZ: v.z + 8, y: deckY });
-          addRamp(v.x + 4, v.z + 9.5, 4.5, 3.2, getTerrainHeight(v.x + 4, v.z + 11), deckY, 'north', matConcrete);
-          addSolidBox(v.x - 3, deckY + 2.4, v.z - 2.2, 13, 4.8, 9, matWhiteTrim, false, true, '#ffffff');
-          addSolidBox(v.x + 5, deckY + 3.6, v.z - 2.6, 8, 7.2, 8, matWhiteTrim, false, true);
-          const pool = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.28, 4.5), matPoolWater);
-          pool.position.set(v.x - 2, deckY + 0.18, v.z + 4.8);
-          scene.add(pool);
-          palmPositions.push({ x: v.x + 8.5, y: deckY, z: v.z + 5.2, s: 0.95 });
-        });
+      // Crisp Center Intersection Crosswalk at Delhi Square (0, 0)
+      const centerCW = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 14.5), matCrosswalk);
+      centerCW.rotation.x = -Math.PI / 2;
+      centerCW.position.set(0, BASE_LAND_Y + 0.30, 0);
+      scene.add(centerCW);
 
-        // Natural Hillside Pines & Green Cover Hedges
-        for (let i = 0; i < 66; i++) {
-          const px = -235 + ((i * 89) % 470);
-          const pz = -305 + ((i * 53) % 210);
-          if (Math.abs(pz - signZ) < 16 && Math.abs(px) < 75) continue;
-          if (Math.hypot(px + 42, pz + 146) < 16 || Math.hypot(px - 46, pz + 146) < 16) continue;
-          const py = getTerrainHeight(px, pz);
-          if (py > BASE_LAND_Y + 1) pinePositions.push({ x: px, y: py, z: pz, s: 0.9 + (i % 4) * 0.22 });
-        }
-        [[-22, -162], [22, -162], [-66, -158], [66, -158]].forEach(([hx, hz]) => {
-          hedgePositions.push({ x: hx, y: getTerrainHeight(hx, hz) + 0.65, z: hz, ry: 0 });
-        });
-
-        addVendingMachine(-8, -156, 0, getTerrainHeight(-8, -156));
-        addJumpTire(14, -156, getTerrainHeight(14, -156));
+      // Streetlamps lining the main central avenues
+      for (let z = -76; z <= 116; z += 32) {
+        if (Math.abs(z) < 22) continue;
+        lampItems.push({ x: -7.2, y: getTerrainHeight(-7.2, z), z, ry: Math.PI / 2 });
+        lampItems.push({ x: 7.2,  y: getTerrainHeight(7.2, z),  z, ry: -Math.PI / 2 });
+      }
+      for (let x = -112; x <= 84; x += 34) {
+        if (Math.abs(x) < 22) continue;
+        lampItems.push({ x, y: getTerrainHeight(x, -7.2), z: -7.2, ry: 0 });
+        lampItems.push({ x, y: getTerrainHeight(x, 7.2),  z: 7.2,  ry: Math.PI });
       }
 
       /* =======================================================================
-         9. ZONE 3: VESPUCCI BEACH, PROMENADE, WOODEN PIER & FERRIS WHEEL
+         7. ZONE 1: DELHI SQUARE (BERMUDA CENTRAL TOWN — CLEAN, OPEN & TACTICAL!)
          ======================================================================= */
-      let ferrisWheelPivot = null;
-      function buildVespucciBeach() {
+      function buildDelhiSquare() {
         const gy = BASE_LAND_Y;
 
-        const sandGeo = new THREE.PlaneGeometry(78, 360, 18, 36);
+        // Clean Central Round Stone Plaza (x = 0, z = 0) with low tactical planter cover
+        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 17.2, 0.24, 28), matTileFloor);
+        plaza.position.set(0, gy + 0.14, 0);
+        plaza.receiveShadow = true;
+        scene.add(plaza);
+        platforms.push({ minX: -16.5, maxX: 16.5, minZ: -16.5, maxZ: 16.5, y: gy + 0.26 });
+        mapStructures.push({ x: 0, z: 0, w: 32, d: 32, color: '#e2e8f0' });
+
+        // Low waist-high central decorative green planter ring (clean Bermuda cover, never blocks sightlines!)
+        const planter = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.95, 18), matWallCream);
+        planter.position.set(0, gy + 0.72, 0);
+        planter.castShadow = !isLowEndDevice;
+        planter.receiveShadow = true;
+        scene.add(planter);
+        shootObstacles.push(planter); cameraObstacles.push(planter);
+        registerBoxCollider(0, gy + 0.72, 0, 8.2, 1.0, 8.2, 0);
+
+        const planterTurf = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.14, 16), matHedge);
+        planterTurf.position.set(0, gy + 1.22, 0);
+        scene.add(planterTurf);
+        broadleafPositions.push({ x: 0, y: gy + 1.22, z: 0, s: 1.05 });
+
+        // 4 Classic Enterable 1F & 2F Bermuda Houses in the 4 Town Quadrants
+        addBermudaHouse(-34, -30, 12.2, 10.0, true,  matWallCream,  matClayRoof);
+        addBermudaHouse(34,  -30, 12.2, 10.0, true,  matWallMint,   matClayRoof);
+        addBermudaHouse(-34,  34, 11.4, 9.6,  false, matWallPeach,  matClayRoof);
+        addBermudaHouse(34,   34, 11.4, 9.6,  true,  matWallYellow, matClayRoof);
+
+        // Outer Town Perimeter Houses (for rich town combat)
+        addBermudaHouse(-66, -16, 10.8, 9.0,  false, matWallYellow, matClayRoof);
+        addBermudaHouse(64,  -22, 10.8, 9.0,  false, matWallCream,  matClayRoof);
+        addBermudaHouse(-64,  54, 11.2, 9.2,  true,  matWallMint,   matClayRoof);
+        addBermudaHouse(64,   54, 11.2, 9.2,  false, matWallPeach,  matClayRoof);
+
+        // Watchtowers overlooking Delhi Square approaches
+        addWatchtower(22,  -56);
+        addWatchtower(-24,  58);
+
+        // Broken Compound Walls, Green Hedges, Fences & Tactical Cover Crates
+        addCompoundWall(-18, -22, 8.5, false);
+        addCompoundWall(18,  -22, 8.5, false);
+        addCompoundWall(-18,  22, 8.5, false);
+        addCompoundWall(18,   22, 8.5, false);
+        [[-48, 12, Math.PI / 2], [48, 12, Math.PI / 2], [-16, -46, 0], [16, 50, 0]].forEach(([hx, hz, ry]) => {
+          hedgePositions.push({ x: hx, y: getTerrainHeight(hx, hz) + 0.65, z: hz, ry });
+        });
+        [[-48, -46, 0], [48, -46, 0], [-48, 52, 0], [48, 52, 0]].forEach(([fx, fz, ry]) => {
+          fencePositions.push({ x: fx, y: getTerrainHeight(fx, fz) + 0.65, z: fz, ry });
+        });
+        [[-14, 14], [14, -14], [-22, -12], [22, 12]].forEach(([bx, bz]) => {
+          const by = getTerrainHeight(bx, bz);
+          cratePositions.push({ x: bx, y: by + 0.62, z: bz, s: 1.0 });
+          registerBoxCollider(bx, by + 0.62, bz, 1.25, 1.25, 1.25, 0);
+        });
+
+        // Lush Town Shade Trees & Palms framing the Lobby view cleanly!
+        [[-15, -16], [15, -16], [-16, 18], [16, 18], [-50, -34], [50, -34], [-50, 36], [50, 36]].forEach(([tx, tz], idx) => {
+          const ty = getTerrainHeight(tx, tz);
+          if (idx % 2 === 0) broadleafPositions.push({ x: tx, y: ty, z: tz, s: 0.95 + (idx % 3) * 0.12 });
+          else palmPositions.push({ x: tx, y: ty, z: tz, s: 1.05 });
+        });
+
+        addVendingMachine(-10, 26, 0, gy);
+        addVendingMachine(14, -26, Math.PI, gy);
+        addJumpTire(13, 18, gy);
+        addJumpTire(-15, -28, gy);
+      }
+
+      /* =======================================================================
+         8. ZONE 2: SHIMLA PEAK (BERMUDA PEAK HILLTOP — PINE FOREST & MANSION!)
+         ======================================================================= */
+      function buildShimlaPeak() {
+        // Grand 2-Story Peak Mansion at hilltop crown (0, -164) — scenic backdrop for Shimla Lobby!
+        addBermudaHouse(0,   -164, 13.8, 11.2, true,  matWallCream,  matClayRoof);
+        // Flanking Peak Houses
+        addBermudaHouse(-38, -152, 11.4, 9.4,  true,  matWallPeach,  matClayRoof);
+        addBermudaHouse(38,  -152, 11.4, 9.4,  false, matWallMint,   matClayRoof);
+        addBermudaHouse(-28, -194, 10.8, 9.0,  false, matWallYellow, matClayRoof);
+        addBermudaHouse(30,  -194, 11.2, 9.2,  true,  matWallCream,  matClayRoof);
+        // Jaipur Ridge Outpost Houses (NW Hill)
+        addBermudaHouse(-118, -136, 11.0, 9.2, true,  matWallPeach,  matClayRoof);
+        addBermudaHouse(-94,  -122, 10.2, 8.6, false, matWallCream,  matClayRoof);
+
+        // Iconic Hilltop Sniper Watchtowers
+        addWatchtower(-18, -134);
+        addWatchtower(24,  -180);
+        addWatchtower(-104, -156);
+
+        // Tactical Peak Cover: Low Compound Walls, Mossy Boulders, Fences & Crates
+        addCompoundWall(-18, -162, 8.0, true);
+        addCompoundWall(18,  -162, 8.0, true);
+        addCompoundWall(0,   -144, 9.0, false);
+
+        [[-20, -148], [20, -148], [-54, -142], [54, -142], [-14, -182], [14, -182], [-66, -118], [66, -118], [-82, -165], [82, -165]].forEach(([rx, rz], idx) => {
+          const ry = getTerrainHeight(rx, rz);
+          const sc = 1.45 + (idx % 3) * 0.45;
+          boulderPositions.push({ x: rx, y: ry + sc * 0.55, z: rz, s: sc, ry: idx * 0.9 });
+          registerBoxCollider(rx, ry + sc * 0.55, rz, sc * 1.5, sc * 1.3, sc * 1.5, 0);
+        });
+
+        // Lush Bermuda Pine Forest covering Shimla Peak & Northern Slopes
+        for (let i = 0; i < 82; i++) {
+          const px = -195 + ((i * 83 + 27) % 390);
+          const pz = -224 + ((i * 59 + 13) % 140);
+          // Keep clear of houses, lobby & hilltop road
+          if (Math.abs(px) < 12 && pz > -154 && pz < -80) continue;
+          if (Math.hypot(px, pz + 164) < 18) continue;
+          if (Math.hypot(px + 38, pz + 152) < 14 || Math.hypot(px - 38, pz + 152) < 14) continue;
+          if (Math.hypot(px + 28, pz + 194) < 13 || Math.hypot(px - 30, pz + 194) < 13) continue;
+          if (Math.hypot(px + 118, pz + 136) < 16 || Math.hypot(px + 94, pz + 122) < 14) continue;
+          const py = getTerrainHeight(px, pz);
+          if (py > BASE_LAND_Y + 0.8) {
+            pinePositions.push({ x: px, y: py, z: pz, s: 0.92 + (i % 4) * 0.22 });
+          }
+        }
+
+        // Lush Low Bushes for Grass Stealth Feel
+        for (let i = 0; i < 38; i++) {
+          const bx = -160 + ((i * 71) % 320);
+          const bz = -210 + ((i * 47) % 125);
+          if (Math.abs(bx) < 9) continue;
+          const by = getTerrainHeight(bx, bz);
+          if (by > BASE_LAND_Y + 0.5) bushPositions.push({ x: bx, y: by + 0.45, z: bz, s: 0.9 + (i % 3) * 0.25 });
+        }
+
+        addVendingMachine(-10, -138, 0, getTerrainHeight(-10, -138));
+        addJumpTire(14, -142, getTerrainHeight(14, -142));
+      }
+
+      /* =======================================================================
+         9. ZONE 3: GOA COAST (GOLDEN SAND BEACH, PALM VILLAGE & WOODEN PIER!)
+         ======================================================================= */
+      function buildGoaCoast() {
+        const gy = BASE_LAND_Y;
+
+        // Golden Sand Beach Blanket following Western Coastline
+        const sandGeo = new THREE.PlaneGeometry(58, 360, 14, 34);
         sandGeo.rotateX(-Math.PI / 2);
         const sPos = sandGeo.attributes.position;
         for (let i = 0; i < sPos.count; i++) {
-          const wx = sPos.getX(i) - 178;
-          const wz = sPos.getZ(i) + 65;
-          sPos.setY(i, getTerrainHeight(wx, wz) + 0.04);
+          const wx = sPos.getX(i) - 182;
+          const wz = sPos.getZ(i) + 12;
+          sPos.setY(i, getTerrainHeight(wx, wz) + 0.06);
         }
         sandGeo.computeVertexNormals();
-        const sandStrip = new THREE.Mesh(sandGeo, matSand);
-        sandStrip.position.set(-178, 0, 65);
-        sandStrip.receiveShadow = true;
-        scene.add(sandStrip);
+        const sandMesh = new THREE.Mesh(sandGeo, matSand);
+        sandMesh.position.set(-182, 0, 12);
+        sandMesh.receiveShadow = true;
+        scene.add(sandMesh);
 
-        const prom = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.35, 310), matMarbleDeck);
-        prom.position.set(-150, gy + 0.16, 45);
-        prom.receiveShadow = true;
-        scene.add(prom);
-        platforms.push({ minX: -154.5, maxX: -145.5, minZ: -110, maxZ: 200, y: gy + 0.34 });
+        // Coastal Bermuda Village Houses (Bright Beach Pastels + Open Doorways!)
+        addBermudaHouse(-150, -24, 11.0, 9.2, true,  matWallPeach,  matClayRoof);
+        addBermudaHouse(-150,  16, 11.4, 9.4, false, matWallMint,   matClayRoof);
+        addBermudaHouse(-150,  62, 11.0, 9.2, true,  matWallYellow, matClayRoof);
+        addBermudaHouse(-116, -26, 10.6, 8.8, false, matWallCream,  matClayRoof);
+        addBermudaHouse(-116,  38, 11.2, 9.2, true,  matWallPeach,  matClayRoof);
 
-        for (let z = -90; z <= 180; z += 22) {
-          palmPositions.push({ x: -156, y: gy, z, s: 1.15 });
-          streetlightItems.push({ x: -146.5, y: gy + 0.3, z: z + 11, ry: -Math.PI / 2 });
-        }
+        addWatchtower(-166, -48);
+        addWatchtower(-166,  86);
 
-        const shopTints = [0xd8a898, 0xa2c0ca, 0xdfc99c, 0xc8a8b0, 0xa8c2b2, 0xd8b498];
-        for (let i = 0; i < 10; i++) {
-          const sz = -75 + i * 26;
-          if (Math.abs(sz - 40) < 16) continue;
-          const sh = (i % 2 === 0) ? 7.2 : 10.2;
-          const shopMat = new THREE.MeshStandardMaterial({ map: texBricks, color: shopTints[i % shopTints.length], roughness: 0.82 });
-          addSolidBox(-136, gy + sh / 2, sz, 11, sh, 16, shopMat, false, true, '#d8b498');
-          platforms.push({ minX: -141.5, maxX: -130.5, minZ: sz - 8, maxZ: sz + 8, y: gy + sh });
-          const awning = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 14), matClayRoof);
-          awning.position.set(-143, gy + 3.3, sz); awning.rotation.z = 0.25;
-          scene.add(awning);
-        }
-
-        const pierY = gy + 2.0;
-        const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(96, 0.55, 13.5), matPierWood);
-        pierDeck.position.set(-230, pierY - 0.25, 40);
+        // Kerala Wooden Pier extending cleanly into Turquoise Sea!
+        const pierY = gy + 1.85;
+        const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(74, 0.48, 11.5), matWood);
+        pierDeck.position.set(-224, pierY - 0.22, 15);
         pierDeck.receiveShadow = true;
         scene.add(pierDeck); shootObstacles.push(pierDeck);
-        platforms.push({ minX: -278, maxX: -182, minZ: 33.2, maxZ: 46.8, y: pierY });
-        mapStructures.push({ x: -230, z: 40, w: 96, d: 13.5, color: '#a16207' });
+        platforms.push({ minX: -261, maxX: -187, minZ: 9.2, maxZ: 20.8, y: pierY });
+        mapStructures.push({ x: -224, z: 15, w: 74, d: 11.5, color: '#a16207' });
 
-        addRamp(-174.5, 40, 15.0, 12.0, gy + 0.04, pierY, 'west', matPierWood);
+        addRamp(-180, 15, 14.0, 10.5, gy + 0.04, pierY, 'west', matWood);
 
-        const pilingGeo = new THREE.CylinderGeometry(0.32, 0.36, 7.0, 6);
-        const pilingMat = new THREE.MeshStandardMaterial({ map: texPierWood, color: 0x7c5c3e, roughness: 0.90 });
-        for (let px = -188; px >= -274; px -= 14) {
-          [-5.6, 5.6].forEach(oz => {
-            const p = new THREE.Mesh(pilingGeo, pilingMat);
-            p.position.set(px, pierY - 3.6, 40 + oz);
+        // Pier Timber Pilings & Side Guardrails
+        const pilGeo = new THREE.CylinderGeometry(0.28, 0.34, 6.4, 6);
+        for (let px = -192; px >= -258; px -= 13) {
+          [-4.8, 4.8].forEach(oz => {
+            const p = new THREE.Mesh(pilGeo, matWood);
+            p.position.set(px, pierY - 3.3, 15 + oz);
             scene.add(p);
           });
         }
-        addSolidBox(-230, pierY + 0.65, 33.4, 94, 1.1, 0.35, pilingMat, false, true);
-        addSolidBox(-230, pierY + 0.65, 46.6, 94, 1.1, 0.35, pilingMat, false, true);
+        addSolidBox(-224, pierY + 0.55, 9.4,  72, 0.95, 0.3, matWood, false, true);
+        addSolidBox(-224, pierY + 0.55, 20.6, 72, 0.95, 0.3, matWood, false, true);
 
-        const fwX = -266, fwZ = 40, fwR = 13.5, hubY = pierY + 16.0;
-        [-3.6, 3.6].forEach(oz => {
-          const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 18, 0.65), matWhiteTrim);
-          leg1.position.set(fwX - 3.5, pierY + 8.2, fwZ + oz); leg1.rotation.z = -0.22;
-          const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 18, 0.65), matWhiteTrim);
-          leg2.position.set(fwX + 3.5, pierY + 8.2, fwZ + oz); leg2.rotation.z = 0.22;
-          scene.add(leg1, leg2);
+        // Pier Tactical Crates & Beach Shacks/Canopies
+        [[-204, 12], [-226, 18], [-248, 14]].forEach(([cx, cz]) => {
+          cratePositions.push({ x: cx, y: pierY + 0.62, z: cz, s: 1.0 });
+          registerBoxCollider(cx, pierY + 0.62, cz, 1.25, 1.25, 1.25, 0);
         });
 
-        ferrisWheelPivot = new THREE.Group();
-        ferrisWheelPivot.position.set(fwX, hubY, fwZ);
-        const rimGeo = new THREE.TorusGeometry(fwR, 0.32, 8, 28);
-        const rimL = new THREE.Mesh(rimGeo, matYellowTrim); rimL.position.z = -2.2;
-        const rimR = new THREE.Mesh(rimGeo, matYellowTrim); rimR.position.z = 2.2;
-        ferrisWheelPivot.add(rimL, rimR);
+        // Stylized Coastal Beach Cabana Canopies (clean open wooden shade huts on sand)
+        [[-176, -14], [-176, 44], [-176, 74]].forEach(([ux, uz], idx) => {
+          const uy = getTerrainHeight(ux, uz);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.2, 6), matWood);
+          pole.position.set(ux, uy + 1.6, uz);
+          const top = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.0, 6), idx % 2 === 0 ? matClayRoof : matYellowTrim);
+          top.position.set(ux, uy + 3.4, uz);
+          scene.add(pole, top);
+        });
 
-        const gondolaColors = [0xc94444, 0x3884a8, 0xd4a438, 0x428a58, 0x7d5894, 0xcc7638];
-        const spokeGeo = new THREE.BoxGeometry(0.22, fwR * 2, 0.22);
-        const gondGeo  = new THREE.BoxGeometry(2.0, 2.0, 3.6);
-        for (let k = 0; k < 12; k++) {
-          const ang = (k / 12) * Math.PI * 2;
-          if (k < 6) {
-            const spL = new THREE.Mesh(spokeGeo, matWhiteTrim); spL.rotation.z = ang; spL.position.z = -2.2;
-            const spR = new THREE.Mesh(spokeGeo, matWhiteTrim); spR.rotation.z = ang; spR.position.z = 2.2;
-            ferrisWheelPivot.add(spL, spR);
+        // Tropical Coconut Palm Groves lining Goa Coast
+        for (let z = -98; z <= 132; z += 18) {
+          if (Math.abs(z - 15) < 12) continue;
+          const px = -168 - (Math.abs(z * 7) % 10);
+          const py = getTerrainHeight(px, z);
+          if (py > WATER_LEVEL + 0.6) palmPositions.push({ x: px, y: py, z, s: 1.05 + (Math.abs(z) % 3) * 0.12 });
+          if (z % 36 === 0) {
+            const px2 = -134;
+            palmPositions.push({ x: px2, y: getTerrainHeight(px2, z), z: z + 8, s: 1.0 });
           }
-          const cab = new THREE.Mesh(gondGeo, new THREE.MeshStandardMaterial({ color: gondolaColors[k % gondolaColors.length], roughness: 0.45 }));
-          cab.position.set(Math.cos(ang) * fwR, Math.sin(ang) * fwR, 0);
-          ferrisWheelPivot.add(cab);
         }
-        scene.add(ferrisWheelPivot);
 
-        addVendingMachine(-152, 56, Math.PI / 2, gy + 0.34);
-        addJumpTire(-194, 40, pierY);
+        // Coastal Boulders on beach edge
+        [[-184, -56], [-186, -42], [-185, 92], [-182, 114]].forEach(([rx, rz], idx) => {
+          const ry = getTerrainHeight(rx, rz);
+          const sc = 1.6 + (idx % 2) * 0.5;
+          boulderPositions.push({ x: rx, y: ry + sc * 0.45, z: rz, s: sc, ry: idx * 1.1 });
+          registerBoxCollider(rx, ry + sc * 0.45, rz, sc * 1.5, sc * 1.2, sc * 1.5, 0);
+        });
+
+        addVendingMachine(-136, 28, Math.PI / 2, gy);
+        addJumpTire(-160, 28, gy);
       }
 
       /* =======================================================================
-         10. ZONE 4: CONCRETE STORM CANAL + BERMUDA VILLAGE (ALL OPEN HOUSES!)
+         10. ZONE 4: KOLKATA MILL (RIVER BRIDGES, OPEN FACTORY & VILLAGE!)
          ======================================================================= */
-      function buildCanalAndEastLS() {
-        const gy = BASE_LAND_Y;
-        const canalX = 155;
-
-        const canalBed = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 326), matConcrete);
-        canalBed.position.set(canalX, gy - 5.1, 70); canalBed.receiveShadow = true;
-        const canalWater = new THREE.Mesh(new THREE.PlaneGeometry(8, 324), matPoolWater);
-        canalWater.rotation.x = -Math.PI / 2; canalWater.position.set(canalX, gy - 4.78, 70);
-        scene.add(canalBed, canalWater);
-
-        const wallGeo = new THREE.BoxGeometry(7.2, 0.6, 326);
-        const bankW = new THREE.Mesh(wallGeo, matConcrete);
-        bankW.position.set(canalX - 13.0, gy - 2.5, 70); bankW.rotation.z = -0.68;
-        const bankE = new THREE.Mesh(wallGeo, matConcrete);
-        bankE.position.set(canalX + 13.0, gy - 2.5, 70); bankE.rotation.z = 0.68;
-        scene.add(bankW, bankE);
-
-        const curbSegs = [[-90, -50], [-30, -8], [8, 30], [50, 110], [130, 225]];
-        curbSegs.forEach(([z0, z1]) => {
-          const cz = (z0 + z1) / 2;
-          const clen = z1 - z0;
-          addSolidBox(canalX - 14.5, gy + 0.45, cz, 0.8, 0.9, clen, matConcrete, false, true);
-          addSolidBox(canalX + 14.5, gy + 0.45, cz, 0.8, 0.9, clen, matConcrete, false, true);
-        });
-        addRamp(canalX - 10.5, 0, 11.0, 9.0, gy - 4.85, gy + 0.1, 'west', matConcrete);
-
-        CANAL_BRIDGES_Z.forEach(bz => {
-          const connW = new THREE.Mesh(new THREE.PlaneGeometry(16, 26), matAsphalt4);
-          connW.rotation.x = -Math.PI / 2; connW.rotation.z = Math.PI / 2;
-          connW.position.set(125, gy + 0.24, bz);
-          const connE = new THREE.Mesh(new THREE.PlaneGeometry(16, 24), matAsphalt4);
-          connE.rotation.x = -Math.PI / 2; connE.rotation.z = Math.PI / 2;
-          connE.position.set(184, gy + 0.24, bz);
-          scene.add(connW, connE);
-          mapStructures.push({ x: 155, z: bz, w: 84, d: 15, color: '#1f2937' });
-
-          const brDeck = new THREE.Mesh(new THREE.BoxGeometry(36, 0.8, 16.0), matAsphalt4);
-          brDeck.position.set(canalX, gy - 0.14, bz); brDeck.receiveShadow = true;
-          scene.add(brDeck); shootObstacles.push(brDeck);
-          platforms.push({ minX: canalX - 18, maxX: canalX + 18, minZ: bz - 8.0, maxZ: bz + 8.0, y: gy + 0.26 });
-
-          addSolidBox(canalX, gy + 0.72, bz - 7.7, 34, 1.1, 0.5, matConcrete, false, true);
-          addSolidBox(canalX, gy + 0.72, bz + 7.7, 34, 1.1, 0.5, matConcrete, false, true);
-          window.roadWaypoints.push({ x: canalX, y: gy + 0.26, z: bz, zone: 'canal_bridge' });
-        });
-
-        const eastBlvd = new THREE.Mesh(new THREE.PlaneGeometry(16, 100), matAsphalt4);
-        eastBlvd.rotation.x = -Math.PI / 2; eastBlvd.rotation.z = Math.PI / 2;
-        eastBlvd.position.set(245, gy + 0.22, 40);
-        scene.add(eastBlvd);
-        mapStructures.push({ x: 245, z: 40, w: 100, d: 15, color: '#1f2937' });
-
-        const eastRoad = new THREE.Mesh(new THREE.PlaneGeometry(12, 260), matAsphalt2);
-        eastRoad.rotation.x = -Math.PI / 2;
-        eastRoad.position.set(195, gy + 0.16, 60);
-        scene.add(eastRoad);
-        mapStructures.push({ x: 195, z: 60, w: 12, d: 260, color: '#1f2937' });
-
-        const stemRoad = new THREE.Mesh(new THREE.PlaneGeometry(28, 11), matAsphalt2);
-        stemRoad.rotation.x = -Math.PI / 2;
-        stemRoad.position.set(212, gy + 0.18, 80);
-        const culRing = new THREE.Mesh(new THREE.RingGeometry(10.5, 22.0, 28), matAsphalt2);
-        culRing.rotation.x = -Math.PI / 2;
-        culRing.position.set(240, gy + 0.20, 80);
-        const culIsland = new THREE.Mesh(new THREE.CircleGeometry(10.4, 24), matGrass);
-        culIsland.rotation.x = -Math.PI / 2;
-        culIsland.position.set(240, gy + 0.24, 80);
-        scene.add(stemRoad, culRing, culIsland);
-        palmPositions.push({ x: 240, y: gy + 0.24, z: 80, s: 1.15 });
-        mapStructures.push({ x: 240, z: 80, w: 42, d: 42, color: '#374151' });
-
-        // BERMUDA VILLAGE: Real Enterable 1-Story & 2-Story Open Houses (Zero solid closed boxes!)
-        addEnterableBermudaHouse(222, 18,  11.0, 9.2, true,  matBermudaWall);
-        addEnterableBermudaHouse(256, 18,  11.0, 9.2, false, matBermudaMint);
-        addEnterableBermudaHouse(222, 132, 11.0, 9.2, false, matBermudaWall);
-        addEnterableBermudaHouse(256, 132, 11.0, 9.2, true,  matBermudaMint);
-        addEnterableBermudaHouse(180, 16,  10.4, 8.8, false, matBermudaWall);
-        addEnterableBermudaHouse(180, 118, 10.4, 8.8, true,  matBermudaWall);
-        addEnterableBermudaHouse(274, 80,  11.6, 9.6, true,  matBermudaMint);
-        addWatchtower(210, 104);
-        addWatchtower(266, 54);
-
-        // Tactical Wooden Fences & Green Hedges Around Village Streets
-        [[212, 66, 0], [212, 94, 0], [236, 54, Math.PI / 2], [236, 106, Math.PI / 2]].forEach(([fx, fz, ry]) => {
-          fencePositions.push({ x: fx, y: gy + 0.65, z: fz, ry });
-        });
-        [[204, 26], [238, 26], [238, 120], [182, 62]].forEach(([hx, hz]) => {
-          hedgePositions.push({ x: hx, y: gy + 0.65, z: hz, ry: 0 });
-        });
-
-        // Industrial Warehouses in North-East LS
-        [[226, -54, 24, 16], [268, -54, 26, 16], [268, -16, 22, 15]].forEach(([wx, wz, ww, wd]) => {
-          addSolidBox(wx, gy + 3.8, wz, ww, 7.6, wd, matWarehouse, false, true, '#64748b');
-          const roof = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.8, 0.5, wd + 0.8), matRoofTop);
-          roof.position.set(wx, gy + 7.8, wz);
-          scene.add(roof);
-          platforms.push({ minX: wx - ww / 2, maxX: wx + ww / 2, minZ: wz - wd / 2, maxZ: wz + wd / 2, y: gy + 8.05 });
-        });
-
-        addVendingMachine(206, 68, 0, gy + 0.12);
-        addJumpTire(228, 80, gy + 0.12);
-      }
-
-      /* =======================================================================
-         11. ZONE 5: SOUTH AIRPORT (RUNWAY & HANGARS) + SHIPYARD PORT
-         ======================================================================= */
-      function buildAirportAndDocks() {
+      function buildKolkataMill() {
         const gy = BASE_LAND_Y;
 
-        const apron = new THREE.Mesh(new THREE.BoxGeometry(208, 0.26, 136), matTarmac);
-        apron.position.set(-72, gy + 0.13, 242); apron.receiveShadow = true;
-        scene.add(apron);
-        platforms.push({ minX: -176, maxX: 32, minZ: 174, maxZ: 310, y: gy + 0.26 });
+        // Scenic River Water Surface inside Channel (x = 112)
+        const riverWater = new THREE.Mesh(new THREE.PlaneGeometry(24, 274), matOcean);
+        riverWater.rotation.x = -Math.PI / 2;
+        riverWater.position.set(RIVER_X, WATER_LEVEL + 0.35, 12);
+        scene.add(riverWater);
 
-        const runway = new THREE.Mesh(new THREE.PlaneGeometry(28, 186), matRunway);
-        runway.rotation.x = -Math.PI / 2;
-        runway.rotation.z = Math.PI / 2;
-        runway.position.set(-72, gy + 0.32, 280);
-        scene.add(runway);
-        mapStructures.push({ x: -72, z: 280, w: 186, d: 28, color: '#111827' });
+        // 2 Clean Modern Concrete & Steel Tactical Road Bridges (z = 0 & z = 88)
+        RIVER_BRIDGES_Z.forEach(bz => {
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(36, 0.72, 13.6), matConcrete);
+          deck.position.set(RIVER_X, gy - 0.10, bz);
+          deck.receiveShadow = true;
+          const roadTop = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 36), matRoad);
+          roadTop.rotation.x = -Math.PI / 2;
+          roadTop.rotation.z = Math.PI / 2;
+          roadTop.position.set(RIVER_X, gy + 0.30, bz);
+          scene.add(deck, roadTop);
+          shootObstacles.push(deck);
+          platforms.push({ minX: RIVER_X - 18, maxX: RIVER_X + 18, minZ: bz - 6.8, maxZ: bz + 6.8, y: gy + 0.28 });
+          mapStructures.push({ x: RIVER_X, z: bz, w: 36, d: 13.6, color: '#475569' });
 
-        [-135, -80, -25].forEach(hx => {
-          const w = 32, d = 22, hh = 11.5, t = 0.8;
-          addSolidBox(hx, gy + hh / 2, 206 - d / 2, w, hh, t, matWarehouse, false, true, '#94a3b8');
-          addSolidBox(hx - w / 2, gy + hh / 2, 206, t, hh, d, matWarehouse, false, true);
-          addSolidBox(hx + w / 2, gy + hh / 2, 206, t, hh, d, matWarehouse, false, true);
-          const archRoof = new THREE.Mesh(
-            new THREE.CylinderGeometry(w / 2, w / 2, d, 12, 1, false, 0, Math.PI),
-            matRoofTop
-          );
-          archRoof.rotation.x = Math.PI / 2;
-          archRoof.rotation.z = Math.PI / 2;
-          archRoof.scale.set(0.32, 1, 1);
-          archRoof.position.set(hx, gy + hh, 206);
-          scene.add(archRoof);
-          platforms.push({ minX: hx - w / 2, maxX: hx + w / 2, minZ: 206 - d / 2, maxZ: 206 + d / 2, y: gy + hh + 2.5 });
-        });
+          // Waist-high Concrete Bridge Side Guardrails (solid tactical cover!)
+          addSolidBox(RIVER_X, gy + 0.72, bz - 6.5, 35, 1.05, 0.45, matConcrete, false, true);
+          addSolidBox(RIVER_X, gy + 0.72, bz + 6.5, 35, 1.05, 0.45, matConcrete, false, true);
 
-        addSolidBox(14, gy + 13, 206, 7.5, 26, 7.5, matConcrete, false, true, '#e2e8f0');
-        addSolidBox(14, gy + 28, 206, 11.5, 4.5, 11.5, matSkyBlue, false, false);
-
-        const dockQuay = new THREE.Mesh(new THREE.BoxGeometry(206, 0.4, 134), matConcrete);
-        dockQuay.position.set(160, gy + 0.2, 242); dockQuay.receiveShadow = true;
-        scene.add(dockQuay);
-        platforms.push({ minX: 57, maxX: 263, minZ: 175, maxZ: 309, y: gy + 0.4 });
-
-        const contPalette = [0xb33b39, 0x2e5e94, 0xc96b2c, 0x33784e, 0xc49c2f, 0x327d96];
-        const contClusters = [
-          [84, 212], [116, 212], [156, 212], [196, 212], [234, 212],
-          [94, 255], [142, 255], [190, 255], [234, 255]
-        ];
-        contClusters.forEach(([cx, cz], ci) => {
-          for (let r = 0; r < 2; r++) {
-            const bx = cx + (r === 0 ? -4.5 : 4.5);
-            const stacks = ((ci + r) % 2 === 0) ? 2 : 1;
-            const rot90 = (ci % 3 === 0);
-            for (let lv = 0; lv < stacks; lv++) {
-              const cy = gy + 0.4 + 1.5 + lv * 3.0;
-              containerInstances.push({ x: bx, y: cy, z: cz, ry: rot90 ? Math.PI / 2 : 0, color: contPalette[(ci * 3 + r + lv) % contPalette.length] });
-            }
-            const cw = rot90 ? 3.2 : 8.2, cd = rot90 ? 8.2 : 3.2, ch = stacks * 3.0;
-            registerBoxCollider(bx, gy + 0.4 + ch / 2, cz, cw, ch, cd, 0);
-            platforms.push({ minX: bx - cw / 2, maxX: bx + cw / 2, minZ: cz - cd / 2, maxZ: cz + cd / 2, y: gy + 0.4 + ch });
-            mapStructures.push({ x: bx, z: cz, w: cw, d: cd, color: '#b33b39' });
-          }
-        });
-
-        [95, 160, 225].forEach(gx => {
-          const gz = 294;
-          [-5.5, 5.5].forEach(ox => {
-            [-4.5, 4.5].forEach(oz => {
-              addSolidBox(gx + ox, gy + 11, gz + oz, 1.2, 22, 1.2, matRedTrim, false, true);
+          // Bridge Support Piers into Water
+          [-10, 10].forEach(ox => {
+            [-5.2, 5.2].forEach(oz => {
+              const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 4.8, 8), matConcrete);
+              pier.position.set(RIVER_X + ox, gy - 2.4, bz + oz);
+              scene.add(pier);
             });
           });
-          const boom = new THREE.Mesh(new THREE.BoxGeometry(12.5, 1.6, 32), matRedTrim);
-          boom.position.set(gx, gy + 22.5, gz + 4);
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 4.5), matWhiteTrim);
-          cab.position.set(gx, gy + 19.8, gz + 6);
+          window.roadWaypoints.push({ x: RIVER_X, y: gy + 0.28, z: bz });
+        });
+
+        // Open-Bay Walkable Steel Mill / Factory Warehouse (168, -28)
+        addOpenHangar(168, -28, 26, 18, true);
+
+        // Twin Industrial Fuel Silos beside the Factory (Classic Free Fire Factory detail!)
+        [[192, -40], [192, -31]].forEach(([sx, sz]) => {
+          const sy = getTerrainHeight(sx, sz);
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 7.6, 14), matRedMetal);
+          tank.position.set(sx, sy + 3.8, sz);
+          tank.castShadow = !isLowEndDevice; tank.receiveShadow = true;
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.35, 0.35, 14), matWhiteTrim);
+          cap.position.set(sx, sy + 7.7, sz);
+          scene.add(tank, cap);
+          shootObstacles.push(tank); cameraObstacles.push(tank);
+          registerBoxCollider(sx, sy + 3.8, sz, 6.4, 7.6, 6.4, 0);
+          mapStructures.push({ x: sx, z: sz, w: 6.6, d: 6.6, color: '#dc2626' });
+        });
+
+        // Enterable Bermuda Mill Village Houses
+        addBermudaHouse(148,  22, 11.2, 9.4, true,  matWallCream,  matClayRoof);
+        addBermudaHouse(186,  22, 11.2, 9.4, false, matWallMint,   matClayRoof);
+        addBermudaHouse(170,  64, 11.6, 9.6, true,  matWallYellow, matClayRoof);
+        addBermudaHouse(196, -68, 10.6, 8.8, false, matWallPeach,  matClayRoof);
+        addBermudaHouse(148, -68, 10.8, 9.0, true,  matWallCream,  matClayRoof);
+
+        addWatchtower(136, -18);
+        addWatchtower(198,  52);
+
+        // Tactical Fences, Hedges, Barrels & Broadleaf Trees around Village
+        [[146, 42, 0], [186, 42, 0], [154, -4, 0], [184, -4, 0]].forEach(([fx, fz, ry]) => {
+          fencePositions.push({ x: fx, y: getTerrainHeight(fx, fz) + 0.65, z: fz, ry });
+        });
+        [[136, 12], [198, 12], [150, 76]].forEach(([hx, hz]) => {
+          hedgePositions.push({ x: hx, y: getTerrainHeight(hx, hz) + 0.65, z: hz, ry: 0 });
+        });
+        [[166, -12], [176, -12], [156, 36]].forEach(([bx, bz]) => {
+          barrelPositions.push({ x: bx, y: getTerrainHeight(bx, bz) + 0.58, z: bz });
+        });
+        [[138, 48], [194, -12], [198, 80], [140, -48], [172, -88]].forEach(([tx, tz], idx) => {
+          broadleafPositions.push({ x: tx, y: getTerrainHeight(tx, tz), z: tz, s: 1.0 + (idx % 3) * 0.14 });
+        });
+
+        addVendingMachine(144, 34, 0, gy);
+        addJumpTire(166, 36, gy);
+      }
+
+      /* =======================================================================
+         11. ZONE 5: MUMBAI DOCKS (SHIPYARD HANGARS, CONTAINERS & PORT CRANES!)
+         ======================================================================= */
+      function buildMumbaiDocks() {
+        const gy = BASE_LAND_Y;
+
+        // Wide Flat Concrete Port Quay
+        const quay = new THREE.Mesh(new THREE.BoxGeometry(208, 0.36, 104), matConcrete);
+        quay.position.set(14, gy + 0.18, 190);
+        quay.receiveShadow = true;
+        scene.add(quay);
+        platforms.push({ minX: -90, maxX: 118, minZ: 138, maxZ: 242, y: gy + 0.36 });
+
+        // 2 Open Walk-Through Hangars (Pune Hangar West + East Dock Hangar)
+        addOpenHangar(-58, 184, 28, 20, true);
+        addOpenHangar(84,  184, 28, 20, true);
+
+        // Enterable Port Office Building (frames Mumbai Docks Lobby cleanly!)
+        addBermudaHouse(-22, 152, 11.4, 9.4, true, matWallCream, matMetalRoof);
+        addWatchtower(44, 152);
+
+        // Vibrant Stacked Shipping Containers (Free Fire Shipyard style — Climbable with Ramps!)
+        const contPalette = [0xdc2626, 0x2563eb, 0xea580c, 0x16a34a, 0xeab308, 0x0891b2];
+        const contClusters = [
+          [-22, 182, 0, 2], [-8,  182, 0, 1], [14, 178, 1, 2], [34, 182, 0, 2], [50, 182, 0, 1],
+          [-20, 208, 0, 1], [2,   208, 0, 2], [24, 208, 1, 1], [44, 208, 0, 2]
+        ];
+        contClusters.forEach(([cx, cz, rot90, stacks], ci) => {
+          for (let lv = 0; lv < stacks; lv++) {
+            const cy = gy + 0.36 + 1.48 + lv * 2.96;
+            containerInstances.push({
+              x: cx, y: cy, z: cz,
+              ry: rot90 ? Math.PI / 2 : 0,
+              color: contPalette[(ci * 2 + lv) % contPalette.length]
+            });
+          }
+          const cw = rot90 ? 3.2 : 8.2;
+          const cd = rot90 ? 8.2 : 3.2;
+          const ch = stacks * 2.96;
+          registerBoxCollider(cx, gy + 0.36 + ch / 2, cz, cw, ch, cd, 0);
+          platforms.push({ minX: cx - cw / 2, maxX: cx + cw / 2, minZ: cz - cd / 2, maxZ: cz + cd / 2, y: gy + 0.36 + ch });
+          mapStructures.push({ x: cx, z: cz, w: cw, d: cd, color: '#dc2626' });
+
+          // Add wooden climbable ramps onto select 1-stack containers for vertical rooftop fights!
+          if (stacks === 1 && ci % 2 === 1) {
+            addRamp(cx, cz - cd / 2 - 2.6, 2.4, 5.0, gy + 0.36, gy + 0.36 + ch, 'south', matWood);
+          }
+        });
+
+        // 2 Sleek Industrial Red Port Gantry Cranes on South Dock Edge
+        [-24, 48].forEach(gx => {
+          const gz = 228;
+          [-5.2, 5.2].forEach(ox => {
+            [-3.8, 3.8].forEach(oz => {
+              addSolidBox(gx + ox, gy + 9.5, gz + oz, 1.0, 19, 1.0, matRedMetal, false, true);
+            });
+          });
+          const boom = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.4, 28), matRedMetal);
+          boom.position.set(gx, gy + 19.6, gz + 3.5);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.8, 4.2), matWhiteTrim);
+          cab.position.set(gx, gy + 17.2, gz + 5.0);
           scene.add(boom, cab);
         });
 
-        addVendingMachine(-56, 224, 0, gy + 0.26);
-        addVendingMachine(130, 232, 0, gy + 0.4);
-        addJumpTire(14, 234, gy + 0.26);
+        addVendingMachine(14, 154, 0, gy + 0.36);
+        addJumpTire(14, 194, gy + 0.36);
       }
 
       /* =======================================================================
-         12. ELEVATED 4-LANE PERIMETER FREEWAY LOOP (Y = 8m) + ON/OFF RAMPS!
+         12. OPEN COUNTRYSIDE NATURE (TREES, BOULDERS & BUSHES FILLING ISLAND!)
          ======================================================================= */
-      function buildPerimeterFreeway() {
-        const gy = BASE_LAND_Y;
-        const fy = gy + 8.0;
-        const fwW = 14.5;
+      function buildCountrysideNature() {
+        // Fill scenic grassy valleys between zones with Bermuda Pines, Broadleaf Trees, Palms, Bushes & Rocks
+        const avoidCenters = [
+          [0, 0, 74], [0, -160, 68], [-152, 16, 62], [166, 8, 66], [14, 186, 108], [112, 12, 26]
+        ];
+        for (let i = 0; i < 95; i++) {
+          const tx = -205 + ((i * 113 + 31) % 410);
+          const tz = -115 + ((i * 89 + 47) % 300);
+          if (Math.abs(tx) < 11 || Math.abs(tz) < 11) continue;
+          if (avoidCenters.some(([ax, az, ar]) => Math.hypot(tx - ax, tz - az) < ar)) continue;
+          const ty = getTerrainHeight(tx, tz);
+          if (ty < BASE_LAND_Y - 0.1) continue;
 
-        function addDeckSeg(x, z, w, d, rotZ = false) {
-          const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.85, d), matConcrete);
-          deck.position.set(x, fy - 0.42, z); deck.receiveShadow = true;
-          const road = new THREE.Mesh(new THREE.PlaneGeometry(rotZ ? d : w, rotZ ? w : d), matAsphalt4);
-          road.rotation.x = -Math.PI / 2;
-          if (rotZ) road.rotation.z = Math.PI / 2;
-          road.position.set(x, fy + 0.06, z);
-          scene.add(deck, road);
-          shootObstacles.push(deck);
-          platforms.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, y: fy + 0.06 });
-
-          if (rotZ) {
-            addSolidBox(x, fy + 0.55, z - d / 2 + 0.35, w, 0.9, 0.5, matConcrete, false, false);
-            addSolidBox(x, fy + 0.55, z + d / 2 - 0.35, w, 0.9, 0.5, matConcrete, false, false);
-            for (let px = x - w / 2 + 16; px <= x + w / 2 - 16; px += 28) pillarPositions.push({ x: px, y: gy + 3.8, z });
+          if (i % 5 === 0) {
+            const sc = 1.35 + (i % 3) * 0.45;
+            boulderPositions.push({ x: tx, y: ty + sc * 0.5, z: tz, s: sc, ry: i * 0.8 });
+            registerBoxCollider(tx, ty + sc * 0.5, tz, sc * 1.45, sc * 1.2, sc * 1.45, 0);
+          } else if (i % 4 === 0) {
+            bushPositions.push({ x: tx, y: ty + 0.48, z: tz, s: 1.0 + (i % 3) * 0.25 });
+          } else if (i % 3 === 0) {
+            broadleafPositions.push({ x: tx, y: ty, z: tz, s: 0.95 + (i % 3) * 0.18 });
+          } else if (tx < -70) {
+            palmPositions.push({ x: tx, y: ty, z: tz, s: 1.0 + (i % 3) * 0.14 });
           } else {
-            addSolidBox(x - w / 2 + 0.35, fy + 0.55, z, 0.5, 0.9, d, matConcrete, false, false);
-            addSolidBox(x + w / 2 - 0.35, fy + 0.55, z, 0.5, 0.9, d, matConcrete, false, false);
-            for (let pz = z - d / 2 + 16; pz <= z + d / 2 - 16; pz += 28) pillarPositions.push({ x, y: gy + 3.8, z: pz });
+            pinePositions.push({ x: tx, y: ty, z: tz, s: 0.95 + (i % 4) * 0.2 });
           }
-          mapStructures.push({ x, z, w, d, color: '#64748b' });
         }
-
-        addDeckSeg(-134, 38,  fwW, 248, false);
-        addDeckSeg(134,  38,  fwW, 248, false);
-        addDeckSeg(0,    -86, 282, fwW, true);
-        addDeckSeg(0,    162, 282, fwW, true);
-
-        addRamp(-118, 162, 34, 9.5, gy + 0.16, fy + 0.06, 'west', matAsphalt2);
-        addRamp(118,  -86, 34, 9.5, gy + 0.16, fy + 0.06, 'east', matAsphalt2);
-        addRamp(-134, -40, 9.5, 34, gy + 0.16, fy + 0.06, 'south', matAsphalt2);
-        addRamp(134,  112, 9.5, 34, gy + 0.16, fy + 0.06, 'north', matAsphalt2);
       }
 
       /* =======================================================================
-         13. UTILITY PROPS & REALISTIC FOLIAGE BUILDERS
+         13. UTILITY PROPS, ZIPLINES & REALISTIC FOLIAGE GEOMETRIES
          ======================================================================= */
       function addVendingMachine(x, z, rotY = 0, baseY = BASE_LAND_Y) {
         const g = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.35, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.46, metalness: 0.45 }));
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 2.35, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.42, metalness: 0.45 })
+        );
         body.position.y = 1.18;
         const screen = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
         screen.position.set(0, 1.48, 0.44);
-        g.add(body, screen);
+        const topSign = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 0.12), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        topSign.position.set(0, 2.22, 0.44);
+        g.add(body, screen, topSign);
         g.position.set(x, baseY, z); g.rotation.y = rotY;
         scene.add(g);
         vendingMachines.push({ x, z, mesh: g });
@@ -1320,27 +1291,27 @@
 
       function addJumpTire(x, z, baseY = BASE_LAND_Y) {
         const g = new THREE.Group();
-        const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.55, 12), matDarkMetal);
+        const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.28, 0.56, 14), matDarkMetal);
         outer.position.y = 0.28;
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.6, 10), matYellowTrim);
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.62, 12), matYellowTrim);
         core.position.y = 0.28;
         g.add(outer, core); g.position.set(x, baseY, z); scene.add(g);
         jumpTires.push({ x, z, y: baseY, cd: 0 });
       }
 
       function addZipline(x1, z1, x2, z2) {
-        const y1 = getSupportHeight(x1, z1, BASE_LAND_Y + 12) + 0.1;
-        const y2 = getSupportHeight(x2, z2, BASE_LAND_Y + 12) + 0.1;
+        const y1 = getSupportHeight(x1, z1, BASE_LAND_Y + 18) + 0.1;
+        const y2 = getSupportHeight(x2, z2, BASE_LAND_Y + 18) + 0.1;
         const glowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
         [[x1, y1, z1], [x2, y2, z2]].forEach(([px, py, pz]) => {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.6, 6), matDarkMetal);
-          pole.position.set(px, py + 1.8, pz);
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), glowMat);
-          cap.position.set(px, py + 3.65, pz);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.8, 6), matDarkMetal);
+          pole.position.set(px, py + 1.9, pz);
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 6), glowMat);
+          cap.position.set(px, py + 3.85, pz);
           scene.add(pole, cap);
         });
         const cable = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, y1 + 3.55, z1), new THREE.Vector3(x2, y2 + 3.55, z2)]),
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, y1 + 3.75, z1), new THREE.Vector3(x2, y2 + 3.75, z2)]),
           new THREE.LineBasicMaterial({ color: 0xfacc15 })
         );
         scene.add(cable);
@@ -1367,39 +1338,52 @@
         return merged;
       }
 
-      function buildRealisticPalmCrownGeo() {
+      function buildPalmCrownGeo() {
         const parts = [];
         for (let k = 0; k < 7; k++) {
           const ang = (k / 7) * Math.PI * 2;
-          const seg1 = new THREE.BoxGeometry(0.58, 0.08, 1.85);
-          seg1.translate(0, 0.25, 0.92); seg1.rotateX(-0.22); seg1.rotateY(ang);
+          const seg1 = new THREE.BoxGeometry(0.62, 0.08, 1.95);
+          seg1.translate(0, 0.25, 0.95); seg1.rotateX(-0.22); seg1.rotateY(ang);
           parts.push(seg1);
-          const seg2 = new THREE.BoxGeometry(0.42, 0.06, 1.65);
-          seg2.translate(0, 0, 0.82); seg2.rotateX(0.42); seg2.translate(0, 0.56, 1.72); seg2.rotateY(ang);
+          const seg2 = new THREE.BoxGeometry(0.44, 0.06, 1.70);
+          seg2.translate(0, 0, 0.85); seg2.rotateX(0.42); seg2.translate(0, 0.56, 1.78); seg2.rotateY(ang);
           parts.push(seg2);
         }
         return mergeSimpleGeos(parts);
       }
 
-      function buildLayeredPineCrownGeo() {
+      function buildPineCrownGeo() {
         const parts = [];
-        const t1 = new THREE.ConeGeometry(2.35, 3.2, 7); t1.translate(0, -1.4, 0);
-        const t2 = new THREE.ConeGeometry(1.85, 3.0, 7); t2.translate(0, 0.5, 0); t2.rotateY(0.45);
-        const t3 = new THREE.ConeGeometry(1.25, 2.5, 7); t3.translate(0, 2.2, 0); t3.rotateY(0.90);
+        const t1 = new THREE.ConeGeometry(2.45, 3.3, 7); t1.translate(0, -1.4, 0);
+        const t2 = new THREE.ConeGeometry(1.92, 3.1, 7); t2.translate(0, 0.5, 0); t2.rotateY(0.45);
+        const t3 = new THREE.ConeGeometry(1.30, 2.6, 7); t3.translate(0, 2.25, 0); t3.rotateY(0.90);
         parts.push(t1, t2, t3);
         return mergeSimpleGeos(parts);
       }
 
-      buildDowntown();
-      buildVinewoodHills();
-      buildVespucciBeach();
-      buildCanalAndEastLS();
-      buildAirportAndDocks();
-      buildPerimeterFreeway();
+      function buildBroadleafCrownGeo() {
+        const parts = [];
+        const c0 = new THREE.DodecahedronGeometry(2.15, 0); c0.translate(0, 0.4, 0);
+        const c1 = new THREE.DodecahedronGeometry(1.55, 0); c1.translate(1.2, -0.2, 0.6);
+        const c2 = new THREE.DodecahedronGeometry(1.50, 0); c2.translate(-1.15, -0.15, 0.5);
+        const c3 = new THREE.DodecahedronGeometry(1.45, 0); c3.translate(0.1, -0.1, -1.15);
+        parts.push(c0, c1, c2, c3);
+        return mergeSimpleGeos(parts);
+      }
 
-      addZipline(-112, 40, -150, 40);
-      addZipline(112,  40,  188, 40);
-      addZipline(0,   -72,    0, -152);
+      // Build all 5 Tactical Zones + Countryside Nature + Ziplines
+      buildDelhiSquare();
+      buildShimlaPeak();
+      buildGoaCoast();
+      buildKolkataMill();
+      buildMumbaiDocks();
+      buildCountrysideNature();
+
+      // 4 High-Speed Tactical Ziplines connecting Zones!
+      addZipline(8,    -132, 8,    -56);  // Shimla Peak -> Delhi Square
+      addZipline(56,   -138, 148,  -52);  // Shimla Peak -> Kolkata Mill
+      addZipline(-126,  14,  -62,   14);  // Goa Coast -> Delhi Square
+      addZipline(16,    72,   16,  138);  // Delhi Square -> Mumbai Docks
 
       /* =======================================================================
          14. INSTANCED MESH COMPILATION (60 FPS MOBILE OPTIMIZED!)
@@ -1407,19 +1391,39 @@
       const dummy = new THREE.Object3D();
       const tmpColor = new THREE.Color();
 
+      if (pinePositions.length > 0) {
+        const pTGeo = new THREE.CylinderGeometry(0.20, 0.36, 4.2, 6);
+        const pCGeo = buildPineCrownGeo();
+        const pTMat = new THREE.MeshStandardMaterial({ map: texWood, color: 0x7c5838, roughness: 0.92 });
+        const pCMat = new THREE.MeshStandardMaterial({ color: 0x3a7a2c, roughness: 0.86 });
+        const iPT = new THREE.InstancedMesh(pTGeo, pTMat, pinePositions.length);
+        const iPC = new THREE.InstancedMesh(pCGeo, pCMat, pinePositions.length);
+        iPC.castShadow = !isLowEndDevice;
+        pinePositions.forEach((p, idx) => {
+          dummy.position.set(p.x, p.y + 2.0 * p.s, p.z);
+          dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix();
+          iPT.setMatrixAt(idx, dummy.matrix);
+          dummy.position.set(p.x, p.y + 5.2 * p.s, p.z);
+          dummy.rotation.set(0, idx * 0.7, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix();
+          iPC.setMatrixAt(idx, dummy.matrix);
+          registerBoxCollider(p.x, p.y + 2.0 * p.s, p.z, 0.75 * p.s, 4.0 * p.s, 0.75 * p.s, 0);
+        });
+        scene.add(iPT, iPC);
+      }
+
       if (palmPositions.length > 0) {
-        const palmTrunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 8.8, 7);
-        const palmTrunkMat = new THREE.MeshStandardMaterial({ map: texPierWood, color: 0x9c8264, roughness: 0.92 });
-        const palmCrownGeo = buildRealisticPalmCrownGeo();
-        const palmCrownMat = new THREE.MeshStandardMaterial({ color: 0x457038, roughness: 0.86, side: THREE.DoubleSide });
+        const palmTrunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 8.6, 7);
+        const palmTrunkMat = new THREE.MeshStandardMaterial({ map: texWood, color: 0xa6855c, roughness: 0.90 });
+        const palmCrownGeo = buildPalmCrownGeo();
+        const palmCrownMat = new THREE.MeshStandardMaterial({ color: 0x4ca638, roughness: 0.82, side: THREE.DoubleSide });
         const iTrunks = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, palmPositions.length);
         const iCrowns = new THREE.InstancedMesh(palmCrownGeo, palmCrownMat, palmPositions.length);
         palmPositions.forEach((p, idx) => {
-          dummy.position.set(p.x, p.y + 4.3 * p.s, p.z);
+          dummy.position.set(p.x, p.y + 4.2 * p.s, p.z);
           dummy.rotation.set(0.06, idx * 1.1, 0.05);
           dummy.scale.setScalar(p.s); dummy.updateMatrix();
           iTrunks.setMatrixAt(idx, dummy.matrix);
-          dummy.position.set(p.x + 0.26 * p.s, p.y + 8.5 * p.s, p.z + 0.20 * p.s);
+          dummy.position.set(p.x + 0.26 * p.s, p.y + 8.3 * p.s, p.z + 0.20 * p.s);
           dummy.rotation.set(0, idx * 0.95, 0);
           dummy.scale.setScalar(p.s); dummy.updateMatrix();
           iCrowns.setMatrixAt(idx, dummy.matrix);
@@ -1427,22 +1431,80 @@
         scene.add(iTrunks, iCrowns);
       }
 
-      if (pinePositions.length > 0) {
-        const pTGeo = new THREE.CylinderGeometry(0.20, 0.36, 4.2, 6);
-        const pCGeo = buildLayeredPineCrownGeo();
-        const pTMat = new THREE.MeshStandardMaterial({ map: texPierWood, color: 0x6b5038, roughness: 0.94 });
-        const pCMat = new THREE.MeshStandardMaterial({ color: 0x3b5c34, roughness: 0.90 });
-        const iPT = new THREE.InstancedMesh(pTGeo, pTMat, pinePositions.length);
-        const iPC = new THREE.InstancedMesh(pCGeo, pCMat, pinePositions.length);
-        pinePositions.forEach((p, idx) => {
-          dummy.position.set(p.x, p.y + 2.0 * p.s, p.z);
-          dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix();
-          iPT.setMatrixAt(idx, dummy.matrix);
-          dummy.position.set(p.x, p.y + 5.2 * p.s, p.z);
-          dummy.rotation.set(0, idx * 0.7, 0); dummy.updateMatrix();
-          iPC.setMatrixAt(idx, dummy.matrix);
+      if (broadleafPositions.length > 0) {
+        const bTGeo = new THREE.CylinderGeometry(0.24, 0.38, 3.8, 7);
+        const bCGeo = buildBroadleafCrownGeo();
+        const bTMat = new THREE.MeshStandardMaterial({ map: texWood, color: 0x7c5534, roughness: 0.92 });
+        const bCMat = new THREE.MeshStandardMaterial({ color: 0x4e9432, roughness: 0.85 });
+        const iBT = new THREE.InstancedMesh(bTGeo, bTMat, broadleafPositions.length);
+        const iBC = new THREE.InstancedMesh(bCGeo, bCMat, broadleafPositions.length);
+        iBC.castShadow = !isLowEndDevice;
+        broadleafPositions.forEach((p, idx) => {
+          dummy.position.set(p.x, p.y + 1.85 * p.s, p.z);
+          dummy.rotation.set(0, idx * 0.5, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix();
+          iBT.setMatrixAt(idx, dummy.matrix);
+          dummy.position.set(p.x, p.y + 4.8 * p.s, p.z);
+          dummy.rotation.set(0, idx * 1.2, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix();
+          iBC.setMatrixAt(idx, dummy.matrix);
+          registerBoxCollider(p.x, p.y + 1.8 * p.s, p.z, 0.8 * p.s, 3.8 * p.s, 0.8 * p.s, 0);
         });
-        scene.add(iPT, iPC);
+        scene.add(iBT, iBC);
+      }
+
+      if (bushPositions.length > 0) {
+        const bushGeo = new THREE.DodecahedronGeometry(0.85, 0);
+        const bushMat = new THREE.MeshStandardMaterial({ color: 0x458b2e, roughness: 0.90 });
+        const iBush = new THREE.InstancedMesh(bushGeo, bushMat, bushPositions.length);
+        bushPositions.forEach((b, idx) => {
+          dummy.position.set(b.x, b.y, b.z);
+          dummy.rotation.set(0, idx * 0.8, 0);
+          dummy.scale.set(b.s * 1.35, b.s * 0.78, b.s * 1.25);
+          dummy.updateMatrix();
+          iBush.setMatrixAt(idx, dummy.matrix);
+        });
+        scene.add(iBush);
+      }
+
+      if (boulderPositions.length > 0) {
+        const rkGeo = new THREE.DodecahedronGeometry(1.0, 0);
+        const iRock = new THREE.InstancedMesh(rkGeo, matRock, boulderPositions.length);
+        iRock.castShadow = !isLowEndDevice;
+        iRock.receiveShadow = true;
+        boulderPositions.forEach((r, idx) => {
+          dummy.position.set(r.x, r.y, r.z);
+          dummy.rotation.set(0.2, r.ry || idx, 0.15);
+          dummy.scale.set(r.s * 1.15, r.s * 0.78, r.s);
+          dummy.updateMatrix();
+          iRock.setMatrixAt(idx, dummy.matrix);
+        });
+        scene.add(iRock); shootObstacles.push(iRock); cameraObstacles.push(iRock);
+      }
+
+      if (cratePositions.length > 0) {
+        const crGeo = new THREE.BoxGeometry(1.24, 1.24, 1.24);
+        const iCrate = new THREE.InstancedMesh(crGeo, matCrate, cratePositions.length);
+        iCrate.castShadow = !isLowEndDevice;
+        iCrate.receiveShadow = true;
+        cratePositions.forEach((c, idx) => {
+          dummy.position.set(c.x, c.y, c.z);
+          dummy.rotation.set(0, (idx % 4) * 0.18, 0);
+          dummy.scale.setScalar(c.s || 1);
+          dummy.updateMatrix();
+          iCrate.setMatrixAt(idx, dummy.matrix);
+        });
+        scene.add(iCrate); shootObstacles.push(iCrate);
+      }
+
+      if (barrelPositions.length > 0) {
+        const brGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.15, 10);
+        const iBarrel = new THREE.InstancedMesh(brGeo, matRedMetal, barrelPositions.length);
+        barrelPositions.forEach((b, idx) => {
+          dummy.position.set(b.x, b.y, b.z);
+          dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+          iBarrel.setMatrixAt(idx, dummy.matrix);
+          registerBoxCollider(b.x, b.y, b.z, 0.9, 1.2, 0.9, 0);
+        });
+        scene.add(iBarrel); shootObstacles.push(iBarrel);
       }
 
       if (hedgePositions.length > 0) {
@@ -1457,116 +1519,72 @@
       }
 
       if (fencePositions.length > 0) {
-        const fGeo = new THREE.BoxGeometry(5.2, 1.25, 0.32);
-        const iFence = new THREE.InstancedMesh(fGeo, matPierWood, fencePositions.length);
+        const fGeo = new THREE.BoxGeometry(5.4, 1.25, 0.30);
+        const iFence = new THREE.InstancedMesh(fGeo, matWood, fencePositions.length);
         fencePositions.forEach((f, idx) => {
           dummy.position.set(f.x, f.y, f.z); dummy.rotation.set(0, f.ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
           iFence.setMatrixAt(idx, dummy.matrix);
-          registerBoxCollider(f.x, f.y, f.z, 5.2, 1.25, 0.32, f.ry);
+          registerBoxCollider(f.x, f.y, f.z, 5.4, 1.25, 0.30, f.ry);
         });
         scene.add(iFence); shootObstacles.push(iFence);
       }
 
-      if (streetlightItems.length > 0) {
-        const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 7.2, 6);
-        const lampGeo = new THREE.BoxGeometry(1.4, 0.22, 0.42);
+      if (lampItems.length > 0) {
+        const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 6.8, 6);
+        const lampGeo = new THREE.BoxGeometry(1.3, 0.22, 0.40);
         const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
-        const iPoles = new THREE.InstancedMesh(poleGeo, matDarkMetal, streetlightItems.length);
-        const iLamps = new THREE.InstancedMesh(lampGeo, lampMat, streetlightItems.length);
-        streetlightItems.forEach((s, idx) => {
-          dummy.position.set(s.x, s.y + 3.6, s.z); dummy.rotation.set(0, s.ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+        const iPoles = new THREE.InstancedMesh(poleGeo, matDarkMetal, lampItems.length);
+        const iLamps = new THREE.InstancedMesh(lampGeo, lampMat, lampItems.length);
+        lampItems.forEach((s, idx) => {
+          dummy.position.set(s.x, s.y + 3.4, s.z); dummy.rotation.set(0, s.ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
           iPoles.setMatrixAt(idx, dummy.matrix);
-          dummy.position.set(s.x + Math.sin(s.ry) * 0.7, s.y + 7.1, s.z + Math.cos(s.ry) * 0.7); dummy.updateMatrix();
+          dummy.position.set(s.x + Math.sin(s.ry) * 0.65, s.y + 6.7, s.z + Math.cos(s.ry) * 0.65); dummy.updateMatrix();
           iLamps.setMatrixAt(idx, dummy.matrix);
         });
         scene.add(iPoles, iLamps);
       }
 
-      if (trafficLightItems.length > 0) {
-        const tlPoleGeo = new THREE.CylinderGeometry(0.11, 0.15, 6.2, 6);
-        const tlBoxGeo  = new THREE.BoxGeometry(0.55, 1.5, 0.55);
-        const iTLP = new THREE.InstancedMesh(tlPoleGeo, matDarkMetal, trafficLightItems.length);
-        const iTLB = new THREE.InstancedMesh(tlBoxGeo, matYellowTrim, trafficLightItems.length);
-        trafficLightItems.forEach((t, idx) => {
-          dummy.position.set(t.x, t.y + 3.1, t.z); dummy.rotation.set(0, t.ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
-          iTLP.setMatrixAt(idx, dummy.matrix);
-          dummy.position.set(t.x, t.y + 5.7, t.z); dummy.updateMatrix();
-          iTLB.setMatrixAt(idx, dummy.matrix);
-        });
-        scene.add(iTLP, iTLB);
-      }
-
-      if (hydrantPositions.length > 0) {
-        const hydGeo = new THREE.CylinderGeometry(0.16, 0.20, 0.85, 6);
-        const iHyd = new THREE.InstancedMesh(hydGeo, matRedTrim, hydrantPositions.length);
-        hydrantPositions.forEach((h, idx) => {
-          dummy.position.set(h.x, h.y + 0.42, h.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
-          iHyd.setMatrixAt(idx, dummy.matrix);
-        });
-        scene.add(iHyd);
-      }
-
-      if (acUnitPositions.length > 0) {
-        const acGeo = new THREE.BoxGeometry(2.6, 1.8, 2.2);
-        const iAC = new THREE.InstancedMesh(acGeo, matConcrete, acUnitPositions.length);
-        acUnitPositions.forEach((a, idx) => {
-          dummy.position.set(a.x, a.y, a.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
-          iAC.setMatrixAt(idx, dummy.matrix);
-        });
-        scene.add(iAC);
-      }
-
-      if (pillarPositions.length > 0) {
-        const pilGeo = new THREE.CylinderGeometry(1.1, 1.3, 7.6, 8);
-        const iPil = new THREE.InstancedMesh(pilGeo, matConcrete, pillarPositions.length);
-        pillarPositions.forEach((p, idx) => {
-          dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
-          iPil.setMatrixAt(idx, dummy.matrix);
-          registerBoxCollider(p.x, p.y, p.z, 2.4, 7.6, 2.4, 0);
-        });
-        scene.add(iPil);
-      }
-
       if (containerInstances.length > 0) {
-        const cGeo = new THREE.BoxGeometry(8.0, 2.9, 3.0);
+        const cGeo = new THREE.BoxGeometry(8.0, 2.94, 3.0);
         const iCont = new THREE.InstancedMesh(cGeo, matContainer, containerInstances.length);
+        iCont.castShadow = !isLowEndDevice;
+        iCont.receiveShadow = true;
         containerInstances.forEach((c, idx) => {
           dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(0, c.ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
           iCont.setMatrixAt(idx, dummy.matrix);
           iCont.setColorAt(idx, tmpColor.setHex(c.color));
         });
         if (iCont.instanceColor) iCont.instanceColor.needsUpdate = true;
-        scene.add(iCont); shootObstacles.push(iCont);
+        scene.add(iCont); shootObstacles.push(iCont); cameraObstacles.push(iCont);
       }
 
       /* =======================================================================
-         15. VEHICLE SPAWNS, LOOT POINTS & LIVE ANIMATION UPDATE
+         15. VEHICLE SPAWNS, LOOT POINTS & ANIMATION UPDATE
          ======================================================================= */
       const defaultModeSelection = {
         br: 'grand',
-        clash: 'eastls',
-        training: 'eastls'
+        clash: 'delhi',
+        training: 'delhi'
       };
 
       const vehicleSpawns = [
-        [0,    40],
-        [-150, 40],
-        [155,  40],
-        [-72,  245]
+        [8,    22],
+        [-132, 16],
+        [136,  0],
+        [6,   148]
       ];
 
       const lootPoints = [
-        [0,    44,   'SCAR'],
-        [0,   -156,  'AWM'],
-        [-162, 48,   'MP40'],
-        [222,  18,   'M1887'],
-        [130,  235,  'AK47']
+        [0,    18,   'SCAR'],
+        [0,   -148,  'AWM'],
+        [-140, 24,   'MP40'],
+        [156,  14,   'M1887'],
+        [10,   162,  'AK47']
       ];
 
       function update(dt) {
-        if (ferrisWheelPivot) ferrisWheelPivot.rotation.z += dt * 0.24;
         texOcean.offset.x += dt * 0.032;
-        texOcean.offset.y += dt * 0.014;
+        texOcean.offset.y += dt * 0.016;
       }
 
       return {
