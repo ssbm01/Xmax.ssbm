@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.2.3",
+  "versionCode": 7,
+  "versionName": "1.2.4",
   "apkUrl": "https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk",
-  "changelog": "XShoot v1.2.2 — Firebase Sync, Serial UID & Redeem Codes."
+  "changelog": "XShoot v1.2.4 — Firebase Sync, Serial UID & Redeem Codes , age and nickname added."
 }
