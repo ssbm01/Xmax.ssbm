@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "862859735748",
+    "firebase_url": "https://xshoot-ssbm-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "xshoot-ssbm",
+    "storage_bucket": "xshoot-ssbm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:862859735748:android:596669b0148b6068ca0f91",
+        "android_client_info": {
+          "package_name": "com.ssbm.xshoot"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOxABERP2f2ueQ3d8ESx0S9XwyAXSOPlw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
