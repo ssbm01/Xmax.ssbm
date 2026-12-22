@@ -1,6 +1,11 @@
 package com.ssbm.xshoot;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,11 +24,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+
 public class MainActivity extends AppCompatActivity {
 
+    private static final int REQ_POST_NOTIFICATIONS = 1001;
     private WebView webView;
 
     public class WebAppInterface {
@@ -48,8 +58,9 @@ public class MainActivity extends AppCompatActivity {
         setContentView(webView);
         hideSystemBars();
 
-        // WebViewAssetLoader serves local assets over https://appassets.androidplatform.net/
-        // so Three.js .glb models load offline without CORS errors and localStorage stays permanent!
+        // Setup Push Notification channel, Android 13+ permission & topic subscription
+        setupPushNotifications();
+
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -111,6 +122,35 @@ public class MainActivity extends AppCompatActivity {
 
         // Check GitHub for new updates silently in background
         UpdateChecker.check(this);
+    }
+
+    private void setupPushNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) {
+                NotificationChannel channel = new NotificationChannel(
+                        MyFirebaseMessagingService.CHANNEL_ID,
+                        "XShoot Alerts & Events",
+                        NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("Live events, rewards & updates from XShoot");
+                channel.enableVibration(true);
+                manager.createNotificationChannel(channel);
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        REQ_POST_NOTIFICATIONS
+                );
+            }
+        }
+
+        FirebaseMessaging.getInstance().subscribeToTopic("all_players");
     }
 
     private void showFallbackExitDialog() {
