@@ -198,6 +198,7 @@
       <button class="tab-btn" data-tab="config">CONFIG</button>
       <button class="tab-btn" data-tab="about">ABOUT</button>
       <button class="tab-btn" data-tab="notices">NOTICE</button>
+      <button class="tab-btn" data-tab="push">PUSH</button>
       <button class="tab-btn" data-tab="codes">CODES</button>
       <button class="tab-btn" data-tab="logs">LOGS</button>
     </div>
@@ -337,6 +338,32 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="btn-not-send" class="btn btn-primary">PUBLISH NOTICE</button>
         <button id="btn-not-clear" class="btn btn-danger">CLEAR NOTICE</button>
+      </div>
+    </div>
+
+    <!-- TAB 4B: MOBILE PUSH NOTIFICATIONS (FCM via Free Google Apps Script) -->
+    <div id="pane-push" class="glass pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <h3 style="font-size:15px;">Mobile Push Notification</h3>
+        <span style="font-size:10px;font-weight:800;color:#16a34a;">Delivers even when game is closed</span>
+      </div>
+
+      <label class="flbl">Notification Title</label>
+      <input id="push-title" type="text" maxlength="65" placeholder="e.g. XSHOOT NEW EVENT LIVE!" />
+
+      <label class="flbl">Notification Message</label>
+      <textarea id="push-body" rows="3" maxlength="240" placeholder="e.g. Use code SSBM500 to claim 500 Gold & 50 Diamonds today!"></textarea>
+
+      <label class="flbl">Image URL (Optional — Big Banner Picture)</label>
+      <input id="push-img" type="url" placeholder="https://... (Leave blank for text only)" />
+
+      <button id="btn-push-send" class="btn btn-primary" style="width:100%;margin-bottom:8px;">SEND PUSH TO ALL PLAYERS</button>
+      <div id="push-status" style="font-size:12px;font-weight:800;text-align:center;min-height:18px;margin-bottom:12px;"></div>
+
+      <div style="padding:12px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;">
+        <label class="flbl">Google Apps Script Web App URL (One-Time Setup)</label>
+        <input id="push-script-url" type="url" value="https://script.google.com/macros/s/AKfycbxr_qZZOE0nbxDXzL20ADqkvCanhpwZADuiAIHfxMD_NecO2_n7IMQzTgQKpDykMob92A/exec" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
+        <button id="btn-push-save-url" class="btn btn-dark btn-sm" style="width:100%;">SAVE SCRIPT URL</button>
       </div>
     </div>
 
@@ -873,6 +900,94 @@
       toast("Notice cleared.");
     });
 
+    /* ==================== MOBILE PUSH NOTIFICATIONS (FCM + APPS SCRIPT) ==================== */
+    const DEFAULT_PUSH_URL = "https://script.google.com/macros/s/AKfycbxr_qZZOE0nbxDXzL20ADqkvCanhpwZADuiAIHfxMD_NecO2_n7IMQzTgQKpDykMob92A/exec";
+    const PUSH_URL_CACHE_KEY = "xshoot_admin_push_url_v1";
+    const pushUrlInp = document.getElementById("push-script-url");
+    const pushStatusEl = document.getElementById("push-status");
+
+    function normalizeScriptUrl(u) {
+      return String(u || "").trim().replace(/^https:\/\//i, "https://");
+    }
+
+    try {
+      const cachedPushUrl = localStorage.getItem(PUSH_URL_CACHE_KEY);
+      if (pushUrlInp) pushUrlInp.value = normalizeScriptUrl(cachedPushUrl || DEFAULT_PUSH_URL);
+    } catch {
+      if (pushUrlInp) pushUrlInp.value = DEFAULT_PUSH_URL;
+    }
+
+    document.getElementById("btn-push-save-url").addEventListener("click", async () => {
+      const url = normalizeScriptUrl(pushUrlInp.value);
+      if (!url || !url.startsWith("https://script.google.com/")) {
+        toast("Enter a valid Google Apps Script URL!");
+        return;
+      }
+      pushUrlInp.value = url;
+      try { localStorage.setItem(PUSH_URL_CACHE_KEY, url); } catch {}
+      try {
+        await set(ref(db, "config/push"), { scriptUrl: url, updatedAt: serverTimestamp() });
+      } catch {}
+      addLog("PUSH", "Updated Push Apps Script URL");
+      toast("Script URL saved!");
+    });
+
+    document.getElementById("btn-push-send").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-push-send");
+      const scriptUrl = normalizeScriptUrl(pushUrlInp.value || DEFAULT_PUSH_URL);
+      const title = (document.getElementById("push-title").value || "").trim();
+      const body = (document.getElementById("push-body").value || "").trim();
+      const image = (document.getElementById("push-img").value || "").trim();
+
+      if (!scriptUrl || !scriptUrl.startsWith("https://script.google.com/")) {
+        pushStatusEl.style.color = "#dc2626";
+        pushStatusEl.textContent = "Please paste & save your Google Apps Script URL below first.";
+        return;
+      }
+      if (!title || !body) {
+        pushStatusEl.style.color = "#dc2626";
+        pushStatusEl.textContent = "Enter both Notification Title and Message!";
+        return;
+      }
+      if (!auth.currentUser) {
+        pushStatusEl.style.color = "#dc2626";
+        pushStatusEl.textContent = "Admin not signed in.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.style.opacity = "0.65";
+      pushStatusEl.style.color = "#0284c7";
+      pushStatusEl.textContent = "Sending push notification...";
+
+      try {
+        const idToken = await auth.currentUser.getIdToken(true);
+        const res = await fetch(scriptUrl, {
+          method: "POST",
+          body: JSON.stringify({ idToken, title, body, image })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          pushStatusEl.style.color = "#16a34a";
+          pushStatusEl.textContent = "Push notification sent to all players!";
+          addLog("PUSH", `Sent: ${title} — ${body.slice(0, 48)}`);
+          document.getElementById("push-title").value = "";
+          document.getElementById("push-body").value = "";
+          document.getElementById("push-img").value = "";
+          toast("Notification sent!");
+        } else {
+          pushStatusEl.style.color = "#dc2626";
+          pushStatusEl.textContent = "Error: " + (data?.error || "Failed to send");
+        }
+      } catch (err) {
+        pushStatusEl.style.color = "#dc2626";
+        pushStatusEl.textContent = "Network error! Check Apps Script deployment access (Anyone).";
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+      }
+    });
+
     /* ==================== REDEEM CODES ==================== */
     const claimsModal = document.getElementById("claims-modal");
     document.getElementById("cm-close").addEventListener("click", () => { claimsModal.style.display = "none"; });
@@ -991,6 +1106,13 @@
           });
           onValue(ref(db, "config/about"), s => {
             fillAboutForm(s.exists() ? s.val() : null);
+          });
+          onValue(ref(db, "config/push"), s => {
+            const pu = s.val() || {};
+            if (pu.scriptUrl) {
+              pushUrlInp.value = pu.scriptUrl;
+              try { localStorage.setItem(PUSH_URL_CACHE_KEY, pu.scriptUrl); } catch {}
+            }
           });
           onValue(ref(db, "config/game"), s => {
             configObj = s.val() || {};
