@@ -7,7 +7,8 @@
   /* =========================================================================
      GAME VERSION & ABOUT DETAILS (ভবিষ্যতে নতুন আপডেটে শুধু এখানে Version ও টেক্সট বদলাবেন)
      ========================================================================= */
-  const GAME_ABOUT_INFO = {
+  const ABOUT_CACHE_KEY = 'xshoot_about_cache_v1';
+  const DEFAULT_ABOUT_INFO = {
     title: 'XSHOOT — India Edition',
     version: 'v1.2.2',
     build: 'Build 5 • Bharat • Bermuda Ultra',
@@ -20,8 +21,56 @@
       'Procedural Weapon Sound FX, Ziplines, Red Zone, Gloo Walls & Smart Tactical Bot AI',
       'Firebase Realtime Backend, 5-Digit Serial UID, Live Match Monitor & Custom HUD Editor'
     ],
-    whatsNew: 'v1.2.2 — Bharat • Bermuda Ultra Map, Upgraded Tactical Character & Weapons, Free Fire-Style Death Collapse Animation & Native Back/Exit Fix!'
+    whatsNew: 'v1.2.2 — Bharat • Bermuda Ultra Map, Upgraded Tactical Character & Weapons, Free Fire-Style Death Collapse Animation & Native Back/Exit Fix!',
+    customNote: '',
+    showUpdateBtn: true
   };
+
+  const GAME_ABOUT_INFO = Object.assign({}, DEFAULT_ABOUT_INFO, {
+    features: DEFAULT_ABOUT_INFO.features.slice()
+  });
+
+  function applyLiveAboutInfo(raw, saveCache = true) {
+    if (!raw || typeof raw !== 'object') {
+      Object.assign(GAME_ABOUT_INFO, DEFAULT_ABOUT_INFO, {
+        features: DEFAULT_ABOUT_INFO.features.slice()
+      });
+      if (saveCache) {
+        try { localStorage.removeItem(ABOUT_CACHE_KEY); } catch {}
+      }
+    } else {
+      if (typeof raw.title === 'string') GAME_ABOUT_INFO.title = raw.title.trim() || DEFAULT_ABOUT_INFO.title;
+      if (typeof raw.version === 'string') GAME_ABOUT_INFO.version = raw.version.trim();
+      if (typeof raw.build === 'string') GAME_ABOUT_INFO.build = raw.build.trim();
+      if (typeof raw.developer === 'string') GAME_ABOUT_INFO.developer = raw.developer.trim();
+      if (typeof raw.description === 'string') GAME_ABOUT_INFO.description = raw.description.trim();
+      if (typeof raw.whatsNew === 'string') GAME_ABOUT_INFO.whatsNew = raw.whatsNew.trim();
+      if (typeof raw.mapInfo === 'string') GAME_ABOUT_INFO.mapInfo = raw.mapInfo.trim();
+      if (typeof raw.customNote === 'string') GAME_ABOUT_INFO.customNote = raw.customNote.trim();
+      if (raw.showUpdateBtn !== undefined) GAME_ABOUT_INFO.showUpdateBtn = raw.showUpdateBtn !== false;
+      if (Array.isArray(raw.features)) {
+        GAME_ABOUT_INFO.features = raw.features.map(x => String(x || '').trim()).filter(Boolean);
+      } else if (typeof raw.features === 'string') {
+        GAME_ABOUT_INFO.features = raw.features.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      }
+      if (saveCache) {
+        try { localStorage.setItem(ABOUT_CACHE_KEY, JSON.stringify(GAME_ABOUT_INFO)); } catch {}
+      }
+    }
+    try {
+      const pm = document.getElementById('profile-modal');
+      if (pm && pm.style.display === 'flex' && typeof activeProfileTab !== 'undefined' && activeProfileTab === 'about' && typeof renderProfileModal === 'function') {
+        renderProfileModal();
+      }
+    } catch {}
+  }
+
+  // Hydrate cached Admin-controlled About info immediately (works offline too!)
+  try {
+    const cachedAbout = JSON.parse(localStorage.getItem(ABOUT_CACHE_KEY) || 'null');
+    if (cachedAbout && typeof cachedAbout === 'object') applyLiveAboutInfo(cachedAbout, false);
+    if (window.XShootAboutLive && typeof window.XShootAboutLive === 'object') applyLiveAboutInfo(window.XShootAboutLive, true);
+  } catch {}
 
   const CUSTOM_GLB_CONFIG = {
     playerModelUrl: './player.glb',
@@ -5118,7 +5167,8 @@
     showPopup: showSysPopup,
     showExitPopup: showExitGamePopup,
     showUpdatePopup: showUpdatePopup,
-    checkAppUpdate: checkAppUpdate
+    checkAppUpdate: checkAppUpdate,
+    updateAboutInfo: applyLiveAboutInfo
   };
 
   document.getElementById('sys-pop-cancel')?.addEventListener('click', () => { SoundHooks.onClick(); closeSysPopup(); });
@@ -7014,39 +7064,54 @@
         box.appendChild(card);
       });
     } else if (activeProfileTab === 'about') {
-      const featHtml = (GAME_ABOUT_INFO.features || [])
+      const featList = Array.isArray(GAME_ABOUT_INFO.features) ? GAME_ABOUT_INFO.features.filter(Boolean) : [];
+      const featHtml = featList
         .map(f => `<li style="margin:3px 0; color:#334155;">${escHtml(f)}</li>`)
         .join('');
+      const subParts = [];
+      if (GAME_ABOUT_INFO.build) subParts.push(escHtml(GAME_ABOUT_INFO.build));
+      if (GAME_ABOUT_INFO.developer) subParts.push(`By <strong>${escHtml(GAME_ABOUT_INFO.developer)}</strong>`);
       const aboutWrap = document.createElement('div');
       aboutWrap.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
       aboutWrap.innerHTML = `
         <div style="padding:12px; border-radius:14px; background:linear-gradient(135deg,#fff7ed,#eff6ff); border:1px solid rgba(249,115,22,0.28); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <div>
             <strong style="font-size:15px; color:#0f172a;">${escHtml(GAME_ABOUT_INFO.title)}</strong>
-            <div style="font-size:11px; color:#475569; margin-top:2px;">${escHtml(GAME_ABOUT_INFO.build)} • By <strong>${escHtml(GAME_ABOUT_INFO.developer)}</strong></div>
+            ${subParts.length ? `<div style="font-size:11px; color:#475569; margin-top:2px;">${subParts.join(' • ')}</div>` : ''}
           </div>
-          <span style="padding:4px 10px; border-radius:999px; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-size:12px; font-weight:900;">${escHtml(GAME_ABOUT_INFO.version)}</span>
+          ${GAME_ABOUT_INFO.version ? `<span style="padding:4px 10px; border-radius:999px; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-size:12px; font-weight:900;">${escHtml(GAME_ABOUT_INFO.version)}</span>` : ''}
         </div>
 
+        ${GAME_ABOUT_INFO.description ? `
         <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12);">
           <div style="font-size:11px; font-weight:900; color:#0f172a; margin-bottom:4px;">ABOUT THIS GAME</div>
-          <p style="margin:0; font-size:12px; line-height:1.5; color:#334155;">${escHtml(GAME_ABOUT_INFO.description)}</p>
-        </div>
+          <p style="margin:0; font-size:12px; line-height:1.5; color:#334155; white-space:pre-line;">${escHtml(GAME_ABOUT_INFO.description)}</p>
+        </div>` : ''}
 
+        ${featHtml ? `
         <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid rgba(15,23,42,0.12);">
           <div style="font-size:11px; font-weight:900; color:#0f172a; margin-bottom:4px;">KEY FEATURES</div>
           <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.45;">${featHtml}</ul>
-        </div>
+        </div>` : ''}
 
+        ${GAME_ABOUT_INFO.whatsNew ? `
         <div style="padding:10px 12px; border-radius:12px; background:#f0fdf4; border:1px solid #bbf7d0;">
           <div style="font-size:11px; font-weight:900; color:#166534; margin-bottom:3px;">WHAT'S NEW</div>
-          <div style="font-size:12px; color:#14532d; line-height:1.45;">${escHtml(GAME_ABOUT_INFO.whatsNew)}</div>
-        </div>
+          <div style="font-size:12px; color:#14532d; line-height:1.45; white-space:pre-line;">${escHtml(GAME_ABOUT_INFO.whatsNew)}</div>
+        </div>` : ''}
 
+        ${GAME_ABOUT_INFO.mapInfo ? `
         <div style="padding:8px 12px; border-radius:10px; background:#f1f5f9; font-size:11px; color:#475569;">
           <strong>MAP:</strong> ${escHtml(GAME_ABOUT_INFO.mapInfo)}
-        </div>
-        <button id="btn-check-app-update" style="padding:10px 14px; border:none; border-radius:10px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:12px; font-weight:900; letter-spacing:0.8px; cursor:pointer;">CHECK FOR UPDATES</button>
+        </div>` : ''}
+
+        ${GAME_ABOUT_INFO.customNote ? `
+        <div style="padding:10px 12px; border-radius:12px; background:#eff6ff; border:1px solid #bfdbfe;">
+          <div style="font-size:11px; font-weight:900; color:#1d4ed8; margin-bottom:3px;">OFFICIAL NOTE</div>
+          <div style="font-size:12px; color:#1e3a8a; line-height:1.45; white-space:pre-line;">${escHtml(GAME_ABOUT_INFO.customNote)}</div>
+        </div>` : ''}
+
+        ${GAME_ABOUT_INFO.showUpdateBtn !== false ? `<button id="btn-check-app-update" style="padding:10px 14px; border:none; border-radius:10px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:12px; font-weight:900; letter-spacing:0.8px; cursor:pointer;">CHECK FOR UPDATES</button>` : ''}
       `;
       box.appendChild(aboutWrap);
       aboutWrap.querySelector('#btn-check-app-update')?.addEventListener('click', () => {

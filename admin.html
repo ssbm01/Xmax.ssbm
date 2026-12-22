@@ -196,6 +196,7 @@
       <button class="tab-btn active" data-tab="live"><span class="live-dot"></span>LIVE NOW</button>
       <button class="tab-btn" data-tab="players">PLAYERS</button>
       <button class="tab-btn" data-tab="config">CONFIG</button>
+      <button class="tab-btn" data-tab="about">ABOUT</button>
       <button class="tab-btn" data-tab="notices">NOTICE</button>
       <button class="tab-btn" data-tab="codes">CODES</button>
       <button class="tab-btn" data-tab="logs">LOGS</button>
@@ -256,6 +257,62 @@
       <textarea id="cfg-notes" rows="2" placeholder="New map, bug fixes, smoother FPS..."></textarea>
 
       <button id="btn-cfg-save" class="btn btn-primary" style="width:100%;">SAVE LIVE CONFIG</button>
+    </div>
+
+    <!-- TAB 3B: LIVE ABOUT SECTION EDITOR (Updates Players Instantly Without App Update!) -->
+    <div id="pane-about" class="glass pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <h3 style="font-size:15px;">Live Game About Section</h3>
+        <span style="font-size:10px;font-weight:800;color:#0284c7;">Updates live • No APK update needed</span>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="flbl">Game Title</label>
+          <input id="ab-title" type="text" placeholder="XSHOOT — India Edition" />
+        </div>
+        <div>
+          <label class="flbl">Version Badge</label>
+          <input id="ab-version" type="text" placeholder="v1.2.2" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="flbl">Build / Edition Subtitle</label>
+          <input id="ab-build" type="text" placeholder="Build 5 • Bharat • Bermuda Ultra" />
+        </div>
+        <div>
+          <label class="flbl">Developer Name</label>
+          <input id="ab-dev" type="text" placeholder="SSBM" />
+        </div>
+      </div>
+
+      <label class="flbl">About This Game (Description)</label>
+      <textarea id="ab-desc" rows="3" placeholder="Write game description..."></textarea>
+
+      <label class="flbl">Key Features (One per line)</label>
+      <textarea id="ab-features" rows="4" placeholder="Feature 1&#10;Feature 2&#10;Feature 3"></textarea>
+
+      <label class="flbl">What's New</label>
+      <textarea id="ab-whatsnew" rows="2" placeholder="Latest update highlights..."></textarea>
+
+      <label class="flbl">Map Info</label>
+      <textarea id="ab-mapinfo" rows="2" placeholder="Map locations & details..."></textarea>
+
+      <label class="flbl">Official Note / Links (Optional — leave blank to hide)</label>
+      <textarea id="ab-note" rows="2" placeholder="e.g. YouTube: Technology_gyan_by_ssbm | Feedback welcome!"></textarea>
+
+      <label class="flbl">Check for Updates Button</label>
+      <select id="ab-upd-btn">
+        <option value="true">Show "Check for Updates" Button</option>
+        <option value="false">Hide Button</option>
+      </select>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-ab-save" class="btn btn-primary" style="flex:1;">PUBLISH ABOUT LIVE</button>
+        <button id="btn-ab-reset" class="btn btn-ghost">RESET DEFAULT</button>
+      </div>
     </div>
 
     <!-- TAB 4: LIVE NOTICE -->
@@ -734,6 +791,72 @@
       toast("Live config saved!");
     });
 
+    /* ==================== LIVE ABOUT SECTION CONTROL ==================== */
+    const DEFAULT_ABOUT = {
+      title: "XSHOOT — India Edition",
+      version: "v1.2.2",
+      build: "Build 5 • Bharat • Bermuda Ultra",
+      developer: "SSBM",
+      description: "Xshoot is a 3D mobile Battle Royale & Arena Shooter set on a vibrant Bharat • Bermuda island with enterable houses, watchtowers, ziplines, vehicles & realtime cloud sync.",
+      features: [
+        "Bharat • Bermuda Vibrant Map: Delhi Square, Shimla Peak, Goa Coast, Kolkata Mill & Mumbai Docks",
+        "High-Detail Tactical Characters + Custom .glb Skin Priority & Lie-Down Death Animations",
+        "Procedural Weapon Sound FX, Ziplines, Red Zone, Gloo Walls & Smart Tactical Bot AI",
+        "Firebase Realtime Backend, 5-Digit Serial UID, Live Match Monitor & Custom HUD Editor"
+      ],
+      whatsNew: "v1.2.2 — Bharat • Bermuda Ultra Map, Upgraded Tactical Character & Weapons, Free Fire-Style Death Collapse Animation & Native Back/Exit Fix!",
+      mapInfo: "Bharat • Bermuda (Big Map) + 5 Indian Tactical Arenas: Delhi Square, Shimla Peak, Goa Coast, Kolkata Mill & Mumbai Docks",
+      customNote: "",
+      showUpdateBtn: true
+    };
+
+    function fillAboutForm(ab) {
+      const d = ab && typeof ab === "object" ? ab : DEFAULT_ABOUT;
+      document.getElementById("ab-title").value = d.title !== undefined ? d.title : DEFAULT_ABOUT.title;
+      document.getElementById("ab-version").value = d.version !== undefined ? d.version : DEFAULT_ABOUT.version;
+      document.getElementById("ab-build").value = d.build !== undefined ? d.build : DEFAULT_ABOUT.build;
+      document.getElementById("ab-dev").value = d.developer !== undefined ? d.developer : DEFAULT_ABOUT.developer;
+      document.getElementById("ab-desc").value = d.description !== undefined ? d.description : DEFAULT_ABOUT.description;
+      const feats = Array.isArray(d.features) ? d.features : (typeof d.features === "string" ? d.features.split(/\r?\n/) : DEFAULT_ABOUT.features);
+      document.getElementById("ab-features").value = feats.join("\n");
+      document.getElementById("ab-whatsnew").value = d.whatsNew !== undefined ? d.whatsNew : DEFAULT_ABOUT.whatsNew;
+      document.getElementById("ab-mapinfo").value = d.mapInfo !== undefined ? d.mapInfo : DEFAULT_ABOUT.mapInfo;
+      document.getElementById("ab-note").value = d.customNote || "";
+      document.getElementById("ab-upd-btn").value = d.showUpdateBtn === false ? "false" : "true";
+    }
+
+    document.getElementById("btn-ab-save").addEventListener("click", async () => {
+      const title = document.getElementById("ab-title").value.trim() || DEFAULT_ABOUT.title;
+      const version = document.getElementById("ab-version").value.trim();
+      const build = document.getElementById("ab-build").value.trim();
+      const developer = document.getElementById("ab-dev").value.trim();
+      const description = document.getElementById("ab-desc").value.trim();
+      const features = document.getElementById("ab-features").value
+        .split(/\r?\n/)
+        .map(x => x.trim())
+        .filter(Boolean);
+      const whatsNew = document.getElementById("ab-whatsnew").value.trim();
+      const mapInfo = document.getElementById("ab-mapinfo").value.trim();
+      const customNote = document.getElementById("ab-note").value.trim();
+      const showUpdateBtn = document.getElementById("ab-upd-btn").value !== "false";
+
+      const payload = {
+        title, version, build, developer, description, features,
+        whatsNew, mapInfo, customNote, showUpdateBtn,
+        updatedAt: serverTimestamp()
+      };
+      await set(ref(db, "config/about"), payload);
+      addLog("ABOUT", `Updated About section (${version || title})`);
+      toast("About section published live!");
+    });
+
+    document.getElementById("btn-ab-reset").addEventListener("click", async () => {
+      await remove(ref(db, "config/about"));
+      fillAboutForm(DEFAULT_ABOUT);
+      addLog("ABOUT", "Reset About section to default");
+      toast("About reset to default.");
+    });
+
     /* ==================== NOTICES ==================== */
     document.getElementById("btn-not-send").addEventListener("click", async () => {
       const title = document.getElementById("not-title").value.trim();
@@ -865,6 +988,9 @@
             document.getElementById("not-title").value = n.title || "";
             document.getElementById("not-style").value = n.style || "normal";
             document.getElementById("not-msg").value = n.message || "";
+          });
+          onValue(ref(db, "config/about"), s => {
+            fillAboutForm(s.exists() ? s.val() : null);
           });
           onValue(ref(db, "config/game"), s => {
             configObj = s.val() || {};

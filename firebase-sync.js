@@ -26,6 +26,7 @@ const firebaseConfig = {
 };
 
 const PROFILE_KEY = "xshoot_profile_v1";
+const ABOUT_CACHE_KEY = "xshoot_about_cache_v1";
 const CURRENT_APP_VERSION = "1.2.2";
 
 const app = initializeApp(firebaseConfig);
@@ -38,6 +39,7 @@ let lastSyncedJson = "";
 let lastOnlineSig = "";
 let listenersStarted = false;
 let pendingReloadChanges = false;
+let liveAboutData = null;
 
 /* ==================== HELPERS ==================== */
 function formatPlayerNo(num) {
@@ -487,6 +489,23 @@ async function startListeners(uid) {
     }
   });
 
+  // 3b. Live Admin-Controlled About Section Listener (Updates instantly without app update!)
+  onValue(ref(db, "config/about"), snap => {
+    const ab = snap.exists() ? snap.val() : null;
+    liveAboutData = ab;
+    window.XShootAboutLive = ab;
+    try {
+      if (ab && typeof ab === "object") {
+        localStorage.setItem(ABOUT_CACHE_KEY, JSON.stringify(ab));
+      } else {
+        localStorage.removeItem(ABOUT_CACHE_KEY);
+      }
+    } catch {}
+    if (window.XShootUI && typeof window.XShootUI.updateAboutInfo === "function") {
+      window.XShootUI.updateAboutInfo(ab, true);
+    }
+  });
+
   // 4. Global Live Notice Listener
   onValue(ref(db, "notices/global"), snap => {
     let bar = document.getElementById("fb-notice-bar");
@@ -571,6 +590,7 @@ onAuthStateChanged(auth, user => {
 window.XShootBackend = {
   getUid: () => currentUid,
   getPlayerNo: () => assignedPlayerNo,
+  getAbout: () => liveAboutData,
   syncNow: () => syncProfileToCloud(true),
   openRedeem: () => {
     const m = document.getElementById("fb-redeem-modal");
