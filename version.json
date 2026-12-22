@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.2.1",
+  "versionCode": 10,
+  "versionName": "1.2.52",
   "apkUrl": "https://github.com/ssbm01/Xmax.ssbm/releases/latest/download/XShoot.apk",
-  "changelog": "XShoot v1.2.51 — player movement bug fixes and change default player."
+  "changelog": "XShoot v1.2.52 — player movement bug fixes and change default player."
 }
